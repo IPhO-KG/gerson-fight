@@ -5,7 +5,9 @@ local Dash, super = Class(Bullet)
 -- texture/rotation: свой спрайт и его поворот (по умолчанию спрайт «молотом вниз»)
 function Dash:init(cx, cy, angle, speed, texture, rotation)
     self.cx, self.cy, self.angle = cx, cy, angle
+    self.dx, self.dy = math.cos(angle), math.sin(angle)
     self.t = -240
+    self.next_ghost = -150
     self.texture = texture or "bullets/gerson/dash"
     super.init(self, cx + math.cos(angle) * self.t, cy + math.sin(angle) * self.t, self.texture)
     self:setScale(1.5)
@@ -18,12 +20,13 @@ end
 
 function Dash:update()
     self.t = self.t + self.speed * DTMULT
-    self.x = self.cx + math.cos(self.angle) * self.t
-    self.y = self.cy + math.sin(self.angle) * self.t
+    self.x = self.cx + self.dx * self.t
+    self.y = self.cy + self.dy * self.t
 
-    -- Шлейф
-    if self.t > -150 and self.t < 150 then
-        local ghost = Sprite(self.texture, self.x, self.y)
+    -- Space the afterimages in world pixels so the trail does not get denser
+    -- when the display refreshes faster.
+    while self.t >= self.next_ghost and self.next_ghost < 150 do
+        local ghost = Sprite(self.texture, self.cx + self.dx * self.next_ghost, self.cy + self.dy * self.next_ghost)
         ghost:setOrigin(0.5, 0.5)
         ghost.rotation = self.rotation
         ghost:setScale(1.5)
@@ -31,6 +34,7 @@ function Dash:update()
         ghost.layer = self.layer - 1
         ghost:fadeOutAndRemove(0.2)
         self.wave:spawnObject(ghost)
+        self.next_ghost = self.next_ghost + 34
     end
 
     if self.t > 260 then self:remove() return end

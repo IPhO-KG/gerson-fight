@@ -3,6 +3,7 @@
 -- диагональ = две соседние клавиши одновременно. Топор отбивает стрелки и панцири.
 -- Снаряды из waves/shield_*.lua проверяют щит через GreenSoul:blocks().
 local GreenSoul, super = Class(Soul)
+local SHIELD_TURN_TIME = 0.10
 
 local DIRECTIONS = {
     {key = "up", angle = -math.pi / 2},
@@ -18,6 +19,8 @@ function GreenSoul:init(x, y)
 
     self.shield_dir = DIRECTIONS[1].angle
     self.shield_angle = self.shield_dir
+    self.visual_dir = self.shield_dir
+    self.turn_elapsed = SHIELD_TURN_TIME
     self.shield_key = DIRECTIONS[1].key
     self.box_half = 29      -- половина стороны рамки (в оригинале 58 пикселей)
     self.shield_radius = 32 -- рукоять топора лежит вплотную над рамкой
@@ -84,16 +87,24 @@ function GreenSoul:onBlock()
             x = -side / 2 + 8 + (i - 1) * 6, y = -self.box_half - 6,
             vx = -0.6 + (i - 1) * 0.5 + MathUtils.random(-0.2, 0.2),
             vy = -1.2 - MathUtils.random(0, 0.6),
-            life = 0.4, yellow = (i == 1), angle = self.shield_angle,
+            life = 0.4, yellow = (i == 1), angle = self.shield_dir,
         })
     end
 end
 
 function GreenSoul:update()
     super.update(self)
-    -- Плавный поворот щита по кратчайшей дуге
-    local diff = (self.shield_dir - self.shield_angle + math.pi) % (math.pi * 2) - math.pi
-    self.shield_angle = self.shield_angle + diff * (1 - 0.4 ^ DTMULT)
+    if self.visual_dir ~= self.shield_dir then
+        self.visual_dir = self.shield_dir
+        self.turn_from = self.shield_angle
+        self.turn_delta = (self.shield_dir - self.shield_angle + math.pi) % (math.pi * 2) - math.pi
+        self.turn_elapsed = 0
+    end
+    if self.turn_elapsed < SHIELD_TURN_TIME then
+        self.turn_elapsed = math.min(SHIELD_TURN_TIME, self.turn_elapsed + DT)
+        local progress = self.turn_elapsed / SHIELD_TURN_TIME
+        self.shield_angle = self.turn_from + self.turn_delta * (1 - (1 - progress) ^ 2)
+    end
     self.shield_flash = math.max(0, self.shield_flash - DT * 4)
     if self.sparks then
         for i = #self.sparks, 1, -1 do

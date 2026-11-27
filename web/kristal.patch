@@ -8,7 +8,8 @@ index e2164e7..30350a6 100644
      else
 -        t.version = "11.5"
 +        t.version = "11.4"
-         t.window.highdpi = true
+-        t.window.highdpi = true
++        t.window.highdpi = false -- Scale the 640x480 canvas in CSS, including on Retina screens.
          t.window.usedpiscale = false
      end
 diff --git a/main.lua b/main.lua
@@ -33,6 +34,75 @@ index f255323..bf21b63 100644
  end
  
  ---@diagnostic disable-next-line: lowercase-global
+@@ -382,7 +382,6 @@ function love.run()
+     -- We don't want the first frame's DT to include time taken by love.load.
+     if love.timer then love.timer.step() end
+ 
+-    local accumulator = 0
+     local error_result
+ 
+     local function doUpdate(dt)
+@@ -424,50 +423,18 @@ function love.run()
+     end
+ 
+     local function mainLoop()
+-        local frame_skip = Kristal and Kristal.Config and Kristal.Config["frameSkip"]
+-
+-        if FRAMERATE > 0 and not FAST_FORWARD then
+-            local tick_rate = 1 / FRAMERATE
+-
+-            local dt = love.timer.step()
+-            accumulator = accumulator + dt
+-
+-            local update = false
+-            while accumulator >= tick_rate do
+-                accumulator = accumulator - tick_rate
+-                update = true
+-            end
+-
+-            FPS_TIMER = FPS_TIMER + dt
+-            if FPS_TIMER >= 1 then
+-                FPS = FPS_COUNTER
+-                FPS_COUNTER = 0
+-                FPS_TIMER = FPS_TIMER - 1
+-            end
+-
+-            if update then
+-                FPS_COUNTER = FPS_COUNTER + 1
+-                local update_dt = tick_rate
+-                if frame_skip then
+-                    update_dt = math.min(math.max(dt, tick_rate), 1 / 20) -- Limit dt to at least 20fps if frameSkip is enabled to avoid huge breakage
+-                end
+-                local ret = doUpdate(update_dt)
+-                if ret then return ret end
+-                doDraw()
+-            end
+-        else
+-            -- Limit dt to 30fps (or 20fps if frameSkip is enabled)
+-            -- Don't want to go unlimited or else collision and other stuff might break
+-            local dt = math.min(love.timer.step(), frame_skip and (1 / 20) or (1 / 30))
+-
+-            FPS = love.timer.getFPS()
+-
+-            local ret = doUpdate(dt)
++        -- love.js calls this on the browser's animation clock. Split a slow
++        -- frame into short simulation steps, then draw only once. At most
++        -- 100 ms is carried across a stall or a return from a hidden tab.
++        local max_step = 1 / 30
++        local elapsed = math.min(love.timer.step(), 3 * max_step)
++        local steps = math.max(1, math.ceil(elapsed / max_step))
++        for _ = 1, steps do
++            local ret = doUpdate(elapsed / steps)
+             if ret then return ret end
+-
+-            doDraw()
+         end
+-        love.timer.sleep(0.001)
++        FPS = love.timer.getFPS()
++        doDraw()
+     end
+ 
+     -- Main loop time.
 diff --git a/src/engine/game/debugsystem.lua b/src/engine/game/debugsystem.lua
 index 7e66107..d98a008 100644
 --- a/src/engine/game/debugsystem.lua
@@ -326,14 +396,13 @@ diff --git a/src/kristal.lua b/src/kristal.lua
 index 96cdb29..3450041 100644
 --- a/src/kristal.lua
 +++ b/src/kristal.lua
-@@ -120,6 +120,10 @@ function love.load(args)
+@@ -120,6 +120,9 @@ function love.load(args)
  
      -- load the settings.json
      Kristal.Config = Kristal.loadConfig()
 +    Kristal.Config.skipIntro = true
 +    Kristal.Config.autoWindowScale = false
-+    Kristal.Config.fps = 30
-+    Kristal.Config.frameSkip = true
++    Kristal.Config.vSync = true
  
      -- load the keybinds
      Input.loadBinds()

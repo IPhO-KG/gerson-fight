@@ -36,7 +36,10 @@ function Mod:init()
         local alternatives = keyboard_alternatives[action]
         if gamepad or not alternatives then return bindings end
 
-        local result = TableUtils.copy(bindings or {})
+        -- The combined list is already a new table; only keyboard-only calls
+        -- can return the original bindings table.
+        local result = bindings or {}
+        if gamepad == false then result = TableUtils.copy(result) end
         for _, key in ipairs(alternatives) do
             if not TableUtils.contains(result, key) then
                 table.insert(result, key)

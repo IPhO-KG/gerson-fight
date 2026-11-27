@@ -9,7 +9,8 @@
 -- Время задаётся моментом прилёта, поэтому узор всегда проходим при честных интервалах.
 local ShieldWave, super = Class(Wave)
 
-local ARROW_START, SHELL_START, HIT_DIST = 230, 240, 34
+local ARROW_START, SHELL_START = 230, 240
+local ARROW_HIT_DIST, SHELL_HIT_DIST = 41, 38
 
 local function dirAngle(dir) return (dir % 8) * math.pi / 4 end
 
@@ -24,6 +25,7 @@ function HammerTimer:init(x, y0, time)
     self.rotation = math.pi / 2
     self:play(1 / 10, true)
     self.y0, self.time, self.t = y0, time, 0
+    self.pulse = 0
     self.layer = BATTLE_LAYERS["above_bullets"]
 end
 
@@ -33,9 +35,10 @@ function HammerTimer:update()
     local arena = Game.battle.arena
     local y1 = arena and (arena:getTop() - 14) or self.y0
     self.y = self.y0 + (y1 - self.y0) * p
-    -- Мигает чаще, когда удар близко
-    local rate = 4 + 12 * p
-    if math.floor(self.t * rate) % 2 == 0 then self:setColor(1, 0.25, 0.3) else self:setColor(1, 1, 1) end
+    -- Keep the warning continuous as it speeds up near contact.
+    self.pulse = (self.pulse + DT * (2 + 3 * p)) % 1
+    local light = 0.5 - 0.5 * math.cos(self.pulse * 2 * math.pi)
+    self:setColor(1, 0.25 + 0.75 * light, 0.30 + 0.70 * light)
     timer_super.update(self)
 end
 
@@ -125,9 +128,9 @@ function ShieldWave:onStart()
         event.speed = speed
         local travel
         if event.kind == "arrow" then
-            travel = (ARROW_START - HIT_DIST) / (speed * 30) + (event.yellow and 0.35 or 0)
+            travel = (ARROW_START - ARROW_HIT_DIST) / (speed * 30) + (event.yellow and 0.35 or 0)
         else
-            travel = (SHELL_START - HIT_DIST) / (speed * 30)
+            travel = (SHELL_START - SHELL_HIT_DIST) / (speed * 30)
         end
         local arrive = 0.6 + event.t / diff
         self.timer:after(math.max(0, arrive - travel), function() self:fire(event) end)

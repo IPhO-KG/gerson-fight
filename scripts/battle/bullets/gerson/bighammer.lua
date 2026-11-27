@@ -6,8 +6,8 @@ function BigHammer:init(x, y, tx, ty, time)
     self:setScale(6)
     self.x0, self.y0, self.tx, self.ty, self.time, self.t = x, y, tx, ty, time, 0
     self.rotation = MathUtils.angle(x, y, tx, ty) - math.pi / 2
-    -- Бьёт головой молота (верх спрайта)
-    self.collider = CircleCollider(self, self.width / 2, self.height / 2 - 4, 7)
+    -- The collision stays inside the visible hammer head as it tilts.
+    self.collider = CircleCollider(self, self.width / 2, self.height / 2 - 3, 6)
     self.remove_offscreen = false
     self.destroy_on_hit = false
 end

@@ -111,9 +111,9 @@ function GersonFX.spinArena(wave, from, to, time)
     local w, h = arena.width, arena.height
     arena.rotation = from
     wave.timer:tween(time, arena, {rotation = to}, "out-quad")
-    wave.timer:during(time, function()
+    wave.timer:every(time / 5, function()
         wave:spawnObject(ArenaGhost(cx, cy, w, h, arena.rotation))
-    end)
+    end, 4)
 end
 
 -- Брызги удара

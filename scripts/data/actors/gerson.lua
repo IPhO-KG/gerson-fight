@@ -22,7 +22,7 @@ function actor:init()
         ["hammer_up"] = {"hammer_up", 1 / 12, true},  -- держит молот над головой (таймер)
         ["bat"]       = {"bat", 1 / 20, false},       -- отбивает панцирь
         ["jump"]      = {"jump", 1 / 12, false},
-        ["throw"]     = {"throw", 1 / 24, true},      -- бросает молоты фонтаном
+        ["throw"]     = {"throw", 1 / 24, false},     -- один замах и бросок
         ["dash"]      = {"dash", 1 / 15, true},
         ["land"]      = {"land", 1 / 12, false},
         ["swing"]     = {"swing", 1 / 10, false},

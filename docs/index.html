@@ -6,12 +6,14 @@
   <meta name="description" content="Play as Susie and face Gerson in a free DELTARUNE fan battle.">
   <meta name="theme-color" content="#000000">
   <title>Gerson Simulation</title>
-  <link rel="stylesheet" href="style.css?v=1.6.0">
-  <script defer src="player.js?v=1.6.0"></script>
+  <link rel="stylesheet" href="style.css?v=1.6.1">
+  <script defer src="player.js?v=1.6.1"></script>
 </head>
 <body>
   <main class="screen" id="screen" aria-label="Gerson Simulation game">
-    <canvas id="canvas" width="640" height="480" tabindex="0" aria-label="Game screen"></canvas>
+    <div class="game-viewport">
+      <canvas id="canvas" width="640" height="480" tabindex="0" aria-label="Game screen"></canvas>
+    </div>
     <div class="cover" id="cover">
       <div class="portrait" aria-hidden="true"><img src="gerson-portrait.png" alt="" width="68" height="50"></div>
       <div class="brief">
@@ -27,7 +29,7 @@
           <p><kbd>Z</kbd> to confirm, <kbd>X</kbd> to cancel, <kbd>F</kbd> for fullscreen.</p>
         </div>
         <nav class="links" aria-label="Project links">
-          <a href="Gerson-Simulation-v1.6.0.zip" download>Download for Kristal</a>
+          <a href="Gerson-Simulation-v1.6.1.zip" download>Download for Kristal</a>
           <a href="THIRD-PARTY.txt">Credits</a>
         </nav>
       </div>
