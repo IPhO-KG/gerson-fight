@@ -48,6 +48,13 @@ function Mod:init()
         return result
     end)
 
+    -- Геометрия сцены как в оригинале (первое видео, обводка рамки x 247-395, y 167-315):
+    -- центр арены (320, 240), а не стандартные для Kristal (320, 172.5).
+    Utils.hook(Wave, "init", function(original, wave, ...)
+        original(wave, ...)
+        wave.arena_x, wave.arena_y = 320, 240
+    end)
+
     -- Еда: Герсон отбирает её у Сьюзи. Предмет уже списан при выборе, лечения нет.
     Utils.hook(Battle, "processAction", function(original, battle, action)
         local item = action.data

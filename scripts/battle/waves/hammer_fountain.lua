@@ -16,7 +16,9 @@ local BEATS = {
 function HammerFountain:init()
     super.init(self)
     self.time = 13
-    self:setArenaSize(110, 110)
+    -- Оригинал: тот же квадрат 142, повёрнутый ромбом, центр (238, 188) (первое видео 88 с)
+    self:setArenaSize(142, 142)
+    self:setArenaPosition(238, 188)
 end
 
 function HammerFountain:releaseVolley(gerson, lane, count, cx, cy)

@@ -3,13 +3,13 @@
 -- тем скорее), клон вспыхивает белым и падает. В каждом ряду есть просвет.
 local CloneRows, super = Class(Wave)
 
-local SLOTS, SLOT_W = 9, 60
+local SLOTS, SLOT_W = 9, 49 -- 9 колонок по 49 = 441 (первое видео: обводка арены x 99-547, y 204-276)
 
 function CloneRows:init()
     super.init(self)
     self.time = 13
-    self:setArenaSize(SLOTS * SLOT_W, 44)
-    self:setArenaOffset(0, 70)
+    self:setArenaSize(SLOTS * SLOT_W, 66)
+    self:setArenaPosition(323, 240)
 end
 
 function CloneRows:slotX(i)

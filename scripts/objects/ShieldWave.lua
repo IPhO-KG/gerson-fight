@@ -17,25 +17,58 @@ local function dirAngle(dir) return (dir % 8) * math.pi / 4 end
 -- Молот-таймер: спускается сверху к арене и мигает красным/белым
 local HammerTimer, timer_super = Class(Sprite)
 
--- Конечная точка берётся от верха арены каждый кадр: в начале атаки арена ещё раскрывается
-function HammerTimer:init(x, y0, time)
-    timer_super.init(self, "bullets/gerson/timer", x, y0)
+-- Движение снято с первого видео (ход 4, 48.9-55.4 с; ход 10, 159.0-159.4 с), время от удара:
+--  сверху: появляется за краем экрана, спускается ~1 px/кадр, низ зависает в 17 px над рамкой,
+--          за 0.40 с до удара за 0.14 с поднимается на 30 px (замах), за 0.03 с падает на рамку;
+--  сбоку:  влетает от края экрана на высоте сердца за 0.35 с.
+-- spec = {from = "top"|"left"|"right", appear = секунды до удара, hang = когда повиснет}
+function HammerTimer:init(spec, slam_in)
+    timer_super.init(self, "bullets/gerson/timer", 0, 0)
     self:setOrigin(0.5, 0.5)
     self:setScale(2)
-    self.rotation = math.pi / 2
     self:play(1 / 10, true)
-    self.y0, self.time, self.t = y0, time, 0
+    self.spec, self.slam_in, self.t = spec, slam_in, 0
+    self.rotation = (spec.from == "top") and math.pi / 2 or (spec.from == "left" and 0 or math.pi)
     self.pulse = 0
     self.layer = BATTLE_LAYERS["above_bullets"]
+    self:place()
+end
+
+function HammerTimer:place()
+    local arena = Game.battle.arena
+    local cx, cy = arena:getCenter()
+    local left = self.slam_in - self.t           -- секунд до удара
+    local half = self.width                      -- половина длины при масштабе 2 (спрайт повёрнут)
+    if self.spec.from == "top" then
+        local hang_y = arena:getTop() - 17 - half
+        local t_hang = self.spec.hang or (self.slam_in - 1.45)
+        if self.t < t_hang then
+            local p = self.t / t_hang
+            self.y = (-half) + (hang_y + half) * p
+        elseif left > 0.40 then
+            self.y = hang_y
+        elseif left > 0.26 then
+            self.y = hang_y - 30 * (0.40 - left) / 0.14
+        elseif left > 0.03 then
+            self.y = hang_y - 30
+        else
+            self.y = hang_y - 30 + (47 + half) * (1 - left / 0.03)
+        end
+        self.x = cx
+    else
+        local dir = self.spec.from == "left" and 1 or -1
+        local x0 = dir == 1 and -half or (SCREEN_WIDTH + half)
+        local x1 = cx - dir * (arena.width / 2)
+        local p = math.max(0, 1 - left / 0.35)
+        self.x = x0 + (x1 - x0) * p
+        self.y = cy
+    end
 end
 
 function HammerTimer:update()
     self.t = self.t + DT
-    local p = math.min(1, self.t / self.time)
-    local arena = Game.battle.arena
-    local y1 = arena and (arena:getTop() - 14) or self.y0
-    self.y = self.y0 + (y1 - self.y0) * p
-    -- Keep the warning continuous as it speeds up near contact.
+    self:place()
+    local p = math.min(1, self.t / self.slam_in)
     self.pulse = (self.pulse + DT * (2 + 3 * p)) % 1
     local light = 0.5 - 0.5 * math.cos(self.pulse * 2 * math.pi)
     self:setColor(1, 0.25 + 0.75 * light, 0.30 + 0.70 * light)
@@ -112,6 +145,11 @@ function ShieldWave:arrowF(t, dir, flight)
     table.insert(self.events, {t = t, kind = "arrow", dir = dir, flight = flight})
 end
 
+-- Отскакивающий панцирь (ходы 8-10): первый удар в t, второй через back секунд, вершина дуги apex
+function ShieldWave:shellB(t, dir, flight, back, apex)
+    table.insert(self.events, {t = t, kind = "shellB", dir = dir, flight = flight, back = back, apex = apex})
+end
+
 -- Расстояние от души до края экрана по оси (с видео: по горизонтали 240 px видео = 320
 -- игровых, по вертикали 180 = 240, по диагонали ~300)
 function ShieldWave:spawnDistance(dir)
@@ -169,6 +207,9 @@ function ShieldWave:fire(event)
     local angle = dirAngle(event.dir)
     if event.kind == "arrow" then
         self:spawnBullet("gerson/incoming", angle, event.flight_left, event.start)
+    elseif event.kind == "shellB" then
+        self:spawnBullet("gerson/greenshell", angle, nil, 0,
+            {flight = event.flight_left, start = event.start, back = event.back, apex = event.apex})
     else
         self:spawnBullet("gerson/greenshell", angle, event.speed, event.sweep)
     end
@@ -236,9 +277,9 @@ function ShieldWave:onStart()
         event.speed = speed
         local travel
         local arrive = self.lead + intro + event.t / diff
-        if event.kind == "arrow" then
+        if event.kind == "arrow" or event.kind == "shellB" then
             local full = self:spawnDistance(event.dir)
-            local hit = 50
+            local hit = event.kind == "arrow" and 50 or 45
             travel = event.flight and (event.flight / diff) or ((full - hit) / (speed * 30))
             -- Если стрелка должна вылететь раньше начала атаки, она стартует ближе
             local spawn_at = arrive - travel
@@ -270,11 +311,31 @@ function ShieldWave:onStart()
     if self.timer_time then
         local arena = Game.battle.arena
         local cx = arena:getCenter()
+        local spec = self.timer_spec or {from = "top"}
+        local slam_at = self.lead + intro + self.timer_time
+        local appear = math.max(0, slam_at - (spec.appear or (self.timer_time - 0.6)))
         local gerson = self:getAttackers()[1]
-        if gerson then gerson:setAnimation("hammer_up") end
-        self.hammer_timer = HammerTimer(cx, -20, self.timer_time + intro)
-        self:spawnObject(self.hammer_timer)
-        self.timer:after(self.timer_time + intro, function() self:slam() end)
+        if gerson and spec.from == "top" then
+            -- Ход 4: Герсон держит молот поднятым с 0.78 до 2.3 с (48.65-50.15 с)
+            gerson:setAnimation("hammer_up")
+            self.timer:after(self.lead + intro + 2.3, function()
+                if gerson.sprite.anim == "hammer_up" then gerson:setAnimation("idle") end
+            end)
+        end
+        self.timer:after(appear, function()
+            self.hammer_timer = HammerTimer(spec, slam_at - appear)
+            self:spawnObject(self.hammer_timer)
+        end)
+        self.timer:after(slam_at, function() self:slam() end)
+        if self.hide_at then
+            self.timer:after(self.lead + intro + self.hide_at, function()
+                if not self.gerson_hidden then
+                    Assets.playSound("jump", 0.5)
+                    GersonFX.hideGerson(self, self:getAttackers()[1])
+                    self.gerson_hidden = true
+                end
+            end)
+        end
     end
 end
 
@@ -292,15 +353,7 @@ function ShieldWave:slam()
 
     Assets.playSound("impact", 1)
     Game.battle:shakeCamera(6)
-    self:spawnObject(GersonFX.Ring(soul and soul.x or cx, soul and soul.y or cy, 95, 0.45))
-
-    local drop = GersonFX.Double("bullets/gerson/clone_fall", cx, arena:getTop() - 120, 1 / 15)
-    drop:setWhite(true)
-    self:spawnObject(drop)
-    self.timer:tween(0.18, drop, {y = arena:getBottom()}, "in-quad", function()
-        GersonFX.impact(self, cx, arena:getBottom())
-        drop:fadeOutAndRemove(0.25)
-    end)
+    self:spawnObject(GersonFX.Ring(soul and soul.x or cx, soul and soul.y or cy, 100, 0.33, nil, 12))
 
     if soul then
         local red = Soul(soul.x, soul.y)
@@ -308,12 +361,47 @@ function ShieldWave:slam()
         Game.battle:swapSoul(red)
     end
 
-    GersonFX.hideGerson(self, self:getAttackers()[1])
+    -- Ход 10: Герсон остаётся на месте; ход 4: он ушёл вихрем ещё до удара (hide_at)
+    if not self.keep_gerson and not self.gerson_hidden then
+        GersonFX.hideGerson(self, self:getAttackers()[1])
+        self.gerson_hidden = true
+    end
     self:afterSlam()
 end
 
 -- Наследник переопределяет, чтобы продолжить атаку красной душой
 function ShieldWave:afterSlam() end
+
+-- Колонна (первое видео, ход 4: 55.65-56.6 с; ход 10: 159.8-163.4 с): над рамкой белый
+-- силуэт Герсона, полоса x0..x1 на всю высоту рамки серая -> белая -> серая (warn с),
+-- затем клон ныряет сквозь неё сверху вниз. x0, x1 — абсолютные игровые координаты.
+function ShieldWave:column(x0, x1, warn)
+    warn = warn or 0.25
+    local arena = Game.battle.arena
+    local _, cy = arena:getCenter()
+    local x = (x0 + x1) / 2
+    local top, bottom = arena:getTop(), arena:getBottom()
+    self:spawnObjectTo(Game.battle.mask, GersonFX.Warn(x, cy, x1 - x0, arena.height, 0, warn))
+    local d = GersonFX.Double("bullets/gerson/clone_fall", x, top - 4, 1 / 15)
+    d:setWhite(true)
+    self:spawnObject(d)
+    -- после белого пика силуэт на 0.1 с становится цветным (8.20 с), затем ныряет
+    self.timer:after(warn, function() d:setWhite(false) end)
+    self.timer:after(warn + 0.1, function()
+        d:remove()
+        Assets.playSound("rudebuster_swing", 0.6)
+        -- Ныряет Герсон вниз головой (спрайт dash, как в 56.13-56.40 с) с лиловым полумесяцем
+        -- слева, без шлейфа; бьёт вся ширина полосы.
+        local _, cy = arena:getCenter()
+        local cres = self:spawnBullet("gerson/dash", x - 26, cy, math.pi / 2, 18, "bullets/gerson/crescent", 0)
+        cres.t, cres.next_ghost, cres.collider = -110, 999, nil
+        cres:fadeOutAndRemove(0.3)
+        local dive = self:spawnBullet("gerson/dash", x, cy, math.pi / 2, 18, "bullets/gerson/dash", 0)
+        dive.t, dive.next_ghost = -110, 999
+        local hw = (x1 - x0) / 2 / 1.5
+        dive.collider = Hitbox(dive, dive.width / 2 - hw, 0, hw * 2, dive.height)
+    end)
+end
 
 function ShieldWave:onEnd()
     GersonFX.restoreGerson(self, self:getAttackers()[1])

@@ -10,7 +10,15 @@ function GersonEncounter:init()
 
     self.background = true
 
-    self:addEnemy("gerson")
+    -- Положение как в оригинале: на 20 px левее и на 36 ниже стандартного (550, 200)
+    -- (корреляция силуэта Герсона в первом видее, 9.5 с)
+    self:addEnemy("gerson", 530, 236)
+end
+
+-- Сьюзи в оригинале на 29 px правее и на 9 ниже стандартной позиции Kristal
+function GersonEncounter:getPartyPosition(index)
+    local x, y = super.getPartyPosition(self, index)
+    return x + 29, y + 9
 end
 
 -- Свой фон: библиотека Герсона, цвет окон меняется по ходам (objects/GersonBackground.lua)

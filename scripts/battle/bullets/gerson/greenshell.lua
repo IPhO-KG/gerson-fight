@@ -3,13 +3,22 @@
 local GreenShell, super = Class(Bullet)
 
 -- side: сторона удара; sweep: на сколько радиан панцирь закручивается по пути
-function GreenShell:init(side, speed, sweep)
+-- bounce (необязательно): {flight, start, back, apex} — отскакивающий панцирь (ходы 8-10
+-- первого видео): летит от края экрана, после блока ~2 кадра жёлтый у топора, по параболе
+-- уходит наружу до apex и через back секунд после первого удара бьёт ту же сторону снова.
+function GreenShell:init(side, speed, sweep, bounce)
     local soul = Game.battle.soul
     self.cx, self.cy = soul.x, soul.y
     self.side = side
     self.sweep = sweep or 0
     self.start_dist = 240
     self.dist = self.start_dist
+    self.bounce = bounce
+    if bounce then
+        self.start_dist = bounce.start
+        self.dist = bounce.start
+        speed = (bounce.start - 45) / math.max(1, bounce.flight * 30)
+    end
     super.init(self, 0, 0)
     self:setSprite("bullets/gerson/shell", 1 / 30, true)
     self:setScale(0.75)
@@ -37,6 +46,30 @@ end
 function GreenShell:update()
     local soul = Game.battle.soul
     if not soul then self:remove() return end
+    if self.arc_time then
+        -- Парабола между двумя ударами (первое видео, ход 9: 141.0-142.8 с и 143.3-145.4 с)
+        self.arc_time = self.arc_time + DT
+        local b = self.bounce
+        local hold = 2 / 30
+        local span = b.back - hold
+        local p = math.max(0, math.min(1, (self.arc_time - hold) / span))
+        self.dist = 45 + (b.apex - 45) * 4 * p * (1 - p)
+        self:updatePosition()
+        if self.arc_time >= b.back then
+            self.arc_time = nil
+            if soul.blocks and soul:blocks(self.side) then
+                -- второй блок: панцирь рассыпается (145.40 с)
+                soul:onBlock()
+                Assets.playSound("bump", 0.6)
+                self:remove()
+                return
+            end
+            -- не отбит: летит в сердце
+            self.speed = 6
+            self.bounce = nil
+        end
+        return super.update(self)
+    end
     if self.bounced then
         -- Второе видео, 289.70-290.27 с: отбитый панцирь ~5 кадров прижат к топору,
         -- желтеет и улетает обратно по той же линии. Урона больше не наносит.
@@ -51,10 +84,17 @@ function GreenShell:update()
     self.dist = self.dist - self.speed * DTMULT
     self:updatePosition()
 
-    if soul.blocks and self.dist <= soul.shield_radius + 6 then
+    if soul.blocks and self.dist <= 45 then
         if soul:blocks(self.side) then
             soul:onBlock()
             Assets.playSound("bump", 0.6)
+            self.sweep = 0
+            if self.bounce then
+                self.arc_time = 0
+                self.dist = 45
+                self:setSprite("bullets/gerson/shell_yellow", 1 / 30, true)
+                return super.update(self)
+            end
             self.bounced = true
             self.hold = 5 / 30
             self.sweep = 0

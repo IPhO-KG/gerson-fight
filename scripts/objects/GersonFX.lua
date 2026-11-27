@@ -28,8 +28,11 @@ end
 local Ring, ring_super = Class(Object)
 GersonFX.Ring = Ring
 
-function Ring:init(x, y, max_radius, time, color)
+-- thick (необязательно): толстое кольцо удара таймера (первое видео 55.47-55.67 с):
+-- начинается с радиуса 0.75*max и толщины thick, расширяется и истончается.
+function Ring:init(x, y, max_radius, time, color, thick)
     ring_super.init(self, x, y)
+    self.thick = thick
     self.ring_color = color or {1, 1, 1}
     self.t, self.time, self.max_radius = 0, time or 0.4, max_radius or 80
     self.layer = BATTLE_LAYERS["above_bullets"]
@@ -43,8 +46,16 @@ end
 
 function Ring:draw()
     local p = self.t / self.time
-    love.graphics.setLineWidth(3)
     local c = self.ring_color
+    if self.thick then
+        love.graphics.setLineWidth(math.max(1, self.thick * (1 - p)))
+        Draw.setColor(c[1], c[2], c[3], 1 - p * p)
+        love.graphics.circle("line", 0, 0, self.max_radius * (0.75 + 0.25 * p))
+        love.graphics.setLineWidth(1)
+        Draw.setColor(1, 1, 1, 1)
+        return
+    end
+    love.graphics.setLineWidth(3)
     Draw.setColor(c[1], c[2], c[3], 1 - p)
     love.graphics.circle("line", 0, 0, self.max_radius * (0.3 + 0.7 * p))
     if p < 0.3 then
@@ -72,9 +83,11 @@ function Warn:update()
     warn_super.update(self)
 end
 
+-- В оригинале полоса серая -> белая -> серая (первое видео 55.80 серая, 55.87-55.93 белая, 56.0 серая)
 function Warn:draw()
     local p = 1 - self.life / self.max_life
-    Draw.setColor(1, 1, 1, 0.15 + 0.55 * p)
+    local l = 0.45 + 0.55 * math.sin(math.pi * p)
+    Draw.setColor(l, l, l, 1)
     love.graphics.rectangle("fill", -self.w / 2, -self.h / 2, self.w, self.h)
     Draw.setColor(1, 1, 1, 1)
 end

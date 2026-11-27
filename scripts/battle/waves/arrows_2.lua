@@ -1,27 +1,28 @@
--- Ход 2 (первое видео 17.77-25.27 с = второе 165-172 с). Средние стрелки (~0.65 с полёта)
--- со всех 4 сторон через 0.33-0.5 с, две медленные (слева и справа, ~1.55 с) и одна быстрая.
+-- Ход 2 (первое видео 17.73-25.4 с). Средние стрелки ~0.65 с со всех сторон, две медленные (~1.5 с).
+-- Время — момент удара о топор от появления рамки (с), затем сторона и время полёта от края экрана.
+-- Снято трекером по каждому кадру первого видео (30 кадров/с).
 local Arrows2, super = Class(ShieldWave)
 
 function Arrows2:init()
     super.init(self)
-    self.lead = -0.45 -- рамка в Kristal появляется на 0.45 с раньше старта волны
+    self.lead = -0.51 -- рамка в Kristal появляется раньше старта волны
     self.time = 7.5
-    local U, L, D, R = 6, 4, 2, 0
-    self:arrowF(1.20, R, 0.63)
-    self:arrowF(1.53, U, 0.63)
-    self:arrowF(1.90, D, 0.65)
-    self:arrowF(2.30, R, 0.67)
-    self:arrowF(2.63, D, 0.65)
-    self:arrowF(3.00, U, 0.65)
-    self:arrowF(3.40, L, 1.57)
-    self:arrowF(3.93, R, 0.65)
-    self:arrowF(4.43, U, 0.67)
-    self:arrowF(4.80, D, 0.65)
-    self:arrowF(5.16, L, 0.60)
-    self:arrowF(5.53, D, 0.65)
-    self:arrowF(5.90, U, 0.65)
-    self:arrowF(6.67, L, 0.5)
-    self:arrowF(7.07, R, 1.53)
+    self:arrowF(1.22, 0, 0.62) -- R
+    self:arrowF(1.55, 6, 0.63) -- U
+    self:arrowF(1.92, 2, 0.65) -- D
+    self:arrowF(2.33, 0, 0.66) -- R
+    self:arrowF(2.67, 2, 0.65) -- D
+    self:arrowF(3.02, 6, 0.63) -- U
+    self:arrowF(3.40, 4, 1.53) -- L
+    self:arrowF(3.98, 0, 0.53) -- R
+    self:arrowF(4.45, 6, 0.65) -- U
+    self:arrowF(4.83, 2, 0.67) -- D
+    self:arrowF(5.29, 4, 0.75) -- L
+    self:arrowF(5.51, 2, 0.60) -- D
+    self:arrowF(5.89, 6, 0.65) -- U
+    self:arrowF(6.31, 4, 0.66) -- L
+    self:arrowF(6.70, 4, 0.51) -- L
+    self:arrowF(7.05, 0, 1.51) -- R
 end
 
 return Arrows2

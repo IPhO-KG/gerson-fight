@@ -1,49 +1,29 @@
--- Ход 10. Панцири и стрелки, сверху спускается молот-таймер. После удара душа
--- красная: Герсон бьёт колоннами в левую/правую половину арены (серая подсветка
--- заранее), падает серпом, потом проносится горизонтально по нижней и верхней половине.
+-- Ход 10 (первое видео 155.63-165.9 с). Восьмиугольник, три отскакивающих панциря, потом таймер
+-- влетает сбоку (в первом видео слева, во втором справа) и бьёт в 3.75 с. Дальше колонны (серая полоса ->
+-- клон ныряет) по замеренным x, удар по нижней полосе, вихрь сверху; конец в 10.27 с.
+-- Время — момент удара о топор от появления рамки (с), затем сторона и время полёта от края экрана.
+-- Снято трекером по каждому кадру первого видео (30 кадров/с).
 local ShellsTimer, super = Class(ShieldWave)
 
 function ShellsTimer:init()
     super.init(self)
-    self.time = 10.5
-    self:stream(0, 3.2, {gap = 0.5, yellow = 0.3, shells = 0.4, speed = 5.5})
-    self.timer_time = 4.2
+    self.lead = -0.51 -- рамка в Kristal появляется раньше старта волны
+    self.time = 10.27
+    self:octagonAt(0)
+    self:shellB(1.30, 6, 0.55, 1.25, 215) -- U, второй удар через 1.25 с, вершина 215
+    self:shellB(1.77, 4, 0.75, 1.26, 208) -- L, второй удар через 1.26 с, вершина 208
+    self:shellB(2.23, 2, 0.55, 1.24, 207) -- D, второй удар через 1.24 с, вершина 207
+    self.timer_time = 3.75
+    self.keep_gerson = true -- в оригинале Герсон стоит справа всё время колонн
+    self.timer_spec = {from = love.math.random() < 0.5 and "left" or "right", appear = 0.35}
 end
 
--- Колонна: подсветка половины арены, белый силуэт сверху, клон падает
-function ShellsTimer:column(side, warn_time)
-    local arena = Game.battle.arena
-    local cx, cy = arena:getCenter()
-    local half = arena.width / 2
-    local x = cx + side * half / 2
-    local top, bottom = arena:getTop(), arena:getBottom()
+-- Колонны после удара (3.75 с): начало серой полосы и её x-диапазон (абсолютные игровые координаты)
+local COLUMNS = {
+    {4.27, 276, 355}, {4.80, 247, 325}, {5.33, 329, 392}, {5.90, 284, 363},
+    {6.47, 329, 392}, {6.97, 284, 363}, {7.53, 329, 392},
+}
 
-    self:spawnObjectTo(Game.battle.mask, GersonFX.Warn(x, cy, half, arena.height, 0, warn_time))
-    local d = GersonFX.Double("bullets/gerson/clone_fall", x, top - 4, 1 / 15)
-    d:setWhite(true)
-    d.alpha = 0
-    self:spawnObject(d)
-    self.timer:tween(0.2, d, {alpha = 1})
-    self.timer:after(warn_time, function()
-        d:remove()
-        self:spawnBullet("gerson/clone", x, bottom + 4, top - 4, half / 2 - 2)
-    end)
-end
-
--- Серп: большой полумесяц падает по половине арены, вращаясь
-function ShellsTimer:crescent(side, warn_time)
-    local arena = Game.battle.arena
-    local cx, cy = arena:getCenter()
-    local half = arena.width / 2
-    local x = cx + side * half / 2
-    self:spawnObjectTo(Game.battle.mask, GersonFX.Warn(x, cy, half, arena.height, 0, warn_time))
-    self.timer:after(warn_time, function()
-        Assets.playSound("rudebuster_swing", 0.7)
-        self:spawnBullet("gerson/dash", x, cy, math.pi / 2, 26, "bullets/gerson/crescent")
-    end)
-end
-
--- Горизонтальный рывок по нижней (1) или верхней (-1) половине
 function ShellsTimer:sweep(side, warn_time)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
@@ -56,16 +36,11 @@ function ShellsTimer:sweep(side, warn_time)
 end
 
 function ShellsTimer:afterSlam()
-    self.timer:script(function(wait)
-        wait(0.7)
-        self:column(-1, 0.55); wait(0.75)
-        self:column(1, 0.5); wait(0.7)
-        self:crescent(-1, 0.45); wait(0.6)
-        self:crescent(1, 0.45); wait(0.6)
-        self:sweep(1, 0.5); wait(0.7)
-        self:sweep(-1, 0.45); wait(0.65)
-        self:column(1, 0.4)
-    end)
+    for _, c in ipairs(COLUMNS) do
+        self.timer:after(c[1] - 3.75, function() self:column(c[2], c[3], 0.25) end)
+    end
+    -- нижняя полоса белеет, клон проносится по низу справа налево (164.6-164.8 с)
+    self.timer:after(8.77 - 3.75, function() self:sweep(1, 0.2) end)
 end
 
 return ShellsTimer

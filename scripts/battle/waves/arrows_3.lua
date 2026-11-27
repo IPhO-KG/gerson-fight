@@ -1,29 +1,31 @@
--- Ход 3 (первое видео 31.97-39.97 с = второе 182-189 с). Сначала сверху и с боков,
--- в 4.7 с рамка становится восьмиугольником, в конце 3 стрелки по диагонали сверху-слева
--- и одна сверху-справа.
+-- Ход 3 (первое видео 31.93-40.0 с). С 4.73 с рамка восьмиугольная (исчезают углы внутреннего квадрата),
+-- в конце медленная стрелка и тройка быстрых по диагонали сверху-слева, одна сверху-справа.
+-- Время — момент удара о топор от появления рамки (с), затем сторона и время полёта от края экрана.
+-- Снято трекером по каждому кадру первого видео (30 кадров/с).
 local Arrows3, super = Class(ShieldWave)
 
 function Arrows3:init()
     super.init(self)
-    self.lead = -0.45 -- рамка в Kristal появляется на 0.45 с раньше старта волны
-    self.time = 8
-    local U, L, R, UL, UR = 6, 4, 0, 5, 7
-    self:arrowF(1.16, U, 0.65)
-    self:arrowF(1.53, R, 0.67)
-    self:arrowF(1.80, U, 0.83)
-    self:arrowF(2.23, L, 0.67)
-    self:arrowF(2.86, U, 0.65)
-    self:arrowF(3.23, R, 0.67)
-    self:arrowF(3.50, U, 0.63)
-    self:arrowF(3.93, L, 0.5)
-    self:arrowF(4.53, U, 0.65)
-    self:octagonAt(4.7)
-    self:arrowF(5.16, U, 0.65)
-    self:arrowF(5.53, L, 0.6)
-    self:arrowF(6.26, UL, 0.65)
-    self:arrowF(6.60, UL, 0.65)
-    self:arrowF(6.93, UL, 0.65)
-    self:arrowF(7.60, UR, 0.65)
+    self.lead = -0.51 -- рамка в Kristal появляется раньше старта волны
+    self.time = 8.0
+    self:octagonAt(4.73)
+    self:arrowF(1.18, 6, 0.64) -- U
+    self:arrowF(1.56, 0, 0.66) -- R
+    self:arrowF(1.83, 6, 0.65) -- U
+    self:arrowF(2.25, 4, 0.68) -- L
+    self:arrowF(2.90, 6, 0.65) -- U
+    self:arrowF(3.26, 0, 0.66) -- R
+    self:arrowF(3.55, 6, 0.65) -- U
+    self:arrowF(3.96, 4, 0.45) -- L
+    self:arrowF(4.54, 6, 0.55) -- U
+    self:arrowF(5.00, 0, 0.55) -- R
+    self:arrowF(5.20, 6, 0.65) -- U
+    self:arrowF(5.59, 4, 0.65) -- L
+    self:arrowF(6.30, 5, 2.32) -- UL
+    self:arrowF(6.64, 5, 0.61) -- UL
+    self:arrowF(6.81, 5, 0.60) -- UL
+    self:arrowF(6.98, 5, 0.60) -- UL
+    self:arrowF(7.65, 7, 0.55) -- UR
 end
 
 return Arrows3
