@@ -26,6 +26,20 @@ function GreenSoul:init(x, y)
     self.shield_radius = 32 -- рукоять топора лежит вплотную над рамкой
     self.shield_flash = 0
     self.octagon = false
+    self.dormant = false -- красное сердце без рамки и топора (до зелёной волны в начале боя)
+end
+
+function GreenSoul:setDormant(on)
+    self.dormant = on
+    if on then self:setColor(1, 0, 0) else self:setColor(0.31, 0.67, 0.21) end
+end
+
+-- Проходит зелёная волна: сердце зеленеет, появляются рамка и топор
+function GreenSoul:awaken()
+    if not self.dormant then return end
+    self:setDormant(false)
+    self.shield_flash = 1
+    Assets.playSound("bell", 0.6)
 end
 
 -- Переключить рамку на восьмиугольник (8 направлений) или обратно на квадрат
@@ -39,6 +53,7 @@ end
 
 -- Душа не двигается: клавиши направления поворачивают щит
 function GreenSoul:doMovement()
+    if self.dormant then self.moving_x, self.moving_y = 0, 0 return end
     self.moving_x, self.moving_y = 0, 0
 
     if self.octagon then
@@ -71,6 +86,7 @@ end
 
 -- Совпадает ли щит с направлением, откуда летит снаряд
 function GreenSoul:blocks(angle)
+    if self.dormant then return false end
     local diff = (angle - self.shield_dir + math.pi) % (math.pi * 2) - math.pi
     return math.abs(diff) < 0.2
 end
@@ -126,6 +142,7 @@ local BLADE_ROWS = {
 }
 
 function GreenSoul:draw()
+    if self.dormant then return super.draw(self) end
     local h = self.box_half
     love.graphics.setLineWidth(1)
     Draw.setColor(0.18, 0.42, 0.16, self.alpha)

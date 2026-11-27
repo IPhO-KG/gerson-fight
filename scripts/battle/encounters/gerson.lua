@@ -23,7 +23,10 @@ end
 function GersonEncounter:createSoul(x, y, color)
     for _, wave in ipairs(Game.battle.waves or {}) do
         if wave.green_soul then
-            return GreenSoul(x, y)
+            local soul = GreenSoul(x, y)
+            -- Вступление обычного боя: сердце красное, пока не пройдёт зелёная волна
+            if wave.needsIntro and wave:needsIntro() then soul:setDormant(true) end
+            return soul
         end
     end
     local soul = super.createSoul(self, x, y, color)

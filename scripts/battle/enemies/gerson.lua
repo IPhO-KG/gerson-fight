@@ -74,6 +74,14 @@ end
 
 -- Атаки по порядку; после 14-го хода encounter запускает финальную сцену
 function Gerson:selectWave()
+    -- Обычный бой начинается с обучающего хода (второе видео, 123-137 с); в бою без урона
+    -- (первое видео) его нет, там сразу ход 1. Счётчик ходов он не трогает.
+    -- В обычном бою Mod.run == nil (HUD и счётчик не нужны)
+    if not Mod.run and not self.tutorial_done then
+        self.tutorial_done = true
+        self.selected_wave = "arrows_intro"
+        return self.selected_wave
+    end
     local count = #self.wave_order
     local index = (self.turn % count) + 1
     self.difficulty = 1 + math.floor(self.turn / count) * 0.25

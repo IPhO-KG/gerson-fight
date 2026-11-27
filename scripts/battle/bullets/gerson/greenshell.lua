@@ -37,6 +37,17 @@ end
 function GreenShell:update()
     local soul = Game.battle.soul
     if not soul then self:remove() return end
+    if self.bounced then
+        -- Второе видео, 289.70-290.27 с: отбитый панцирь ~5 кадров прижат к топору,
+        -- желтеет и улетает обратно по той же линии. Урона больше не наносит.
+        self.hold = self.hold - DT
+        if self.hold <= 0 then
+            self.dist = self.dist + self.speed * 1.1 * DTMULT -- обратно чуть быстрее, чем внутрь (~310 px/с видео)
+            self:updatePosition()
+            if self.dist > 420 then self:remove() return end
+        end
+        return super.update(self)
+    end
     self.dist = self.dist - self.speed * DTMULT
     self:updatePosition()
 
@@ -44,7 +55,12 @@ function GreenShell:update()
         if soul:blocks(self.side) then
             soul:onBlock()
             Assets.playSound("bump", 0.6)
-            self:remove()
+            self.bounced = true
+            self.hold = 5 / 30
+            self.sweep = 0
+            self.collider = nil
+            self.is_green = false
+            self:setSprite("bullets/gerson/shell_yellow", 1 / 30, true)
             return
         end
     end

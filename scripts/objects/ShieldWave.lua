@@ -42,6 +42,37 @@ function HammerTimer:update()
     timer_super.update(self)
 end
 
+-- Зелёная волна из шевронов «<<<<<», которая в начале боя делает душу зелёной.
+-- Второе видео, 124.2-124.7 с: вылетает от Герсона и за ~0.5 с проходит через арену влево.
+local Chevrons, chev_super = Class(Object)
+
+function Chevrons:init(x, y, speed)
+    chev_super.init(self, x, y)
+    self.speed = speed
+    self.layer = BATTLE_LAYERS["above_bullets"]
+end
+
+function Chevrons:update()
+    self.x = self.x - self.speed * DTMULT
+    local soul = Game.battle.soul
+    if soul and soul.awaken and self.x <= soul.x then soul:awaken() end
+    if self.x < -140 then self:remove() end
+    chev_super.update(self)
+end
+
+function Chevrons:draw()
+    -- 5 шевронов: передний ярко-зелёный, задние темнее
+    local h, w, step = 70, 40, 20 -- высотой с рамку, как в 124.3 с
+    for i = 4, 0, -1 do
+        local k = 1 - i * 0.18
+        Draw.setColor(0.1 * k, 1 * k, 0.1 * k, 1)
+        local x = i * step
+        love.graphics.polygon("fill", x, 0, x + w, -h, x + w + 16, -h, x + 16, 0, x + w + 16, h, x + w, h)
+    end
+    Draw.setColor(1, 1, 1, 1)
+    chev_super.draw(self)
+end
+
 function ShieldWave:init()
     super.init(self)
     self.green_soul = true -- encounter создаст GreenSoul (см. encounters/gerson.lua)
@@ -50,6 +81,20 @@ function ShieldWave:init()
     self.events = {}
     self.octagon_from = nil
     self.timer_time = nil
+    -- Сдвиг событий от начала атаки. Переснятые с видео атаки считают время от появления рамки (0).
+    self.lead = 0.6
+end
+
+-- Красная только стрелка, которая ударит следующей (см. bullets/gerson/incoming.lua)
+function ShieldWave:update()
+    super.update(self)
+    local best
+    for _, b in ipairs(self.bullets) do
+        if b.is_arrow and b.parent and (not best or b.time_left < best.time_left) then best = b end
+    end
+    for _, b in ipairs(self.bullets) do
+        if b.is_arrow then b:setNext(b == best) end
+    end
 end
 
 function ShieldWave:getDifficulty()
@@ -57,8 +102,21 @@ function ShieldWave:getDifficulty()
     return attacker and attacker.difficulty or 1
 end
 
+-- Старая форма (для ещё не переснятых атак): скорость в px/кадр, жёлтый флаг больше не нужен
 function ShieldWave:arrow(t, dir, yellow, speed)
-    table.insert(self.events, {t = t, kind = "arrow", dir = dir, yellow = yellow, speed = speed or 5})
+    table.insert(self.events, {t = t, kind = "arrow", dir = dir, speed = speed or 5})
+end
+
+-- Как в оригинале: стрелка приходит в момент t, летит flight секунд от края экрана
+function ShieldWave:arrowF(t, dir, flight)
+    table.insert(self.events, {t = t, kind = "arrow", dir = dir, flight = flight})
+end
+
+-- Расстояние от души до края экрана по оси (с видео: по горизонтали 240 px видео = 320
+-- игровых, по вертикали 180 = 240, по диагонали ~300)
+function ShieldWave:spawnDistance(dir)
+    if dir % 2 == 1 then return 300 end
+    return (dir % 4 == 0) and 320 or 240
 end
 
 function ShieldWave:shell(t, dir, sweep, speed)
@@ -73,46 +131,6 @@ end
 
 function ShieldWave:octagonAt(t)
     self.octagon_from = t
-end
-
--- The opening is improvised in phrases. Times and directions refer to the
--- shield contact, including the opposite-side contact of a yellow arrow.
-function ShieldWave:openingPattern(pace, yellow_chance, base_speed)
-    self.opening_lead = 1.45
-    local last_beat = 6.25
-    self.time = self.opening_lead + last_beat + 0.55
-
-    local function between(low, high)
-        return low + (high - low) * love.math.random()
-    end
-
-    local t, phrase = 0, 1
-    local direction = 2 * love.math.random(0, 3)
-    local featured_yellow = love.math.random(2, 3)
-    while t <= last_beat do
-        local speed = base_speed + between(-0.25, 0.25)
-        local count = phrase == 1 and 2 or love.math.random(1, 3)
-        local switch_at_end = phrase > 1 and count > 1 and love.math.random() < 0.38
-        local yellow = phrase > 1 and (phrase == featured_yellow or love.math.random() < yellow_chance)
-        local yellow_beat = yellow and love.math.random(1, count)
-        for i = 1, count do
-            if i > 1 then
-                if switch_at_end and i == count then
-                    direction = (direction + 2 * love.math.random(1, 3)) % 8
-                    t = t + between(0.40, 0.51) * pace
-                else
-                    t = t + between(0.24, 0.36) * pace
-                end
-            end
-            if t > last_beat then break end
-            local reverse = i == yellow_beat
-            local side = reverse and (direction + 4) % 8 or direction
-            self:arrow(t, side, reverse, speed)
-        end
-        t = t + between(0.58, 0.91) * pace
-        direction = (direction + 2 * love.math.random(1, 3)) % 8
-        phrase = phrase + 1
-    end
 end
 
 -- Случайный поток. opts:
@@ -150,36 +168,97 @@ function ShieldWave:fire(event)
     if not Game.battle.soul or self.slammed then return end
     local angle = dirAngle(event.dir)
     if event.kind == "arrow" then
-        self:spawnBullet("gerson/incoming", angle, event.speed, event.yellow)
+        self:spawnBullet("gerson/incoming", angle, event.flight_left, event.start)
     else
         self:spawnBullet("gerson/greenshell", angle, event.speed, event.sweep)
     end
 end
 
+-- Первая зелёная атака обычного боя (второе видео, 123.4-124.7 с): сердце ещё красное,
+-- Герсон белеет и подпрыгивает, взмахивает молотом (белый полумесяц), от него
+-- через арену проходит зелёная волна, и душа становится зелёной. В бою без урона
+-- (первое видео) этого вступления уже нет, поэтому только для NORMAL и только один раз.
+function ShieldWave:needsIntro()
+    -- Обычный бой: Mod.run == nil. Флаг живёт в encounter, то есть один раз за бой.
+    local enc = Game.battle and Game.battle.encounter
+    return not Mod.run and enc and not enc.green_intro_done
+end
+
+function ShieldWave:playIntro(soul)
+    Game.battle.encounter.green_intro_done = true
+    soul:setDormant(true)
+    local gerson = self:getAttackers()[1]
+    if not gerson then soul:setDormant(false) return 0 end
+    local gx, gy = gerson.x, gerson.y
+    self.timer:script(function(wait)
+        wait(0.25)
+        local white = gerson:addFX(ColorMaskFX({1, 1, 1}, 1))
+        Assets.playSound("jump", 0.6)
+        self.timer:tween(0.15, gerson, {y = gy - 24}, "out-quad")
+        wait(0.2)
+        self.timer:tween(0.15, gerson, {y = gy}, "in-quad")
+        wait(0.15)
+        gerson:removeFX(white)
+        gerson:setAnimation("swing")
+        Assets.playSound("swing", 0.8)
+        local cres = Sprite("bullets/gerson/crescent", gx - 30, gy - 40)
+        cres:setOrigin(0.5, 0.5)
+        cres:setScale(2)
+        cres.layer = BATTLE_LAYERS["above_bullets"]
+        self:spawnObject(cres)
+        cres:fadeOutAndRemove(0.3)
+        wait(0.1)
+        local _, cy = Game.battle.arena:getCenter()
+        self:spawnObject(Chevrons(gx - 40, cy, 16))
+        wait(0.6)
+        gerson:setAnimation("idle")
+    end)
+    return 1.3
+end
+
 function ShieldWave:onStart()
     local diff = self:getDifficulty()
     -- Keep shield changes readable even when Endless accelerates the opener.
-    if self.opening_lead then diff = math.min(diff, 1.4) end
     local soul = Game.battle.soul
     if soul and soul.setOctagon then soul:setOctagon(self.octagon_from == 0) end
 
     GersonFX.spinArena(self, -math.pi / 2, 0, 0.3)
 
+    -- Все события сдвигаются на длину вступления
+    local intro = 0
+    if soul and soul.setDormant and self:needsIntro() then
+        intro = self:playIntro(soul)
+        self.time = self.time + intro
+    end
+
     for _, event in ipairs(self.events) do
-        local speed = event.speed * diff
+        local speed = (event.speed or 0) * diff
         event.speed = speed
         local travel
+        local arrive = self.lead + intro + event.t / diff
         if event.kind == "arrow" then
-            travel = (ARROW_START - ARROW_HIT_DIST) / (speed * 30) + (event.yellow and 0.35 or 0)
+            local full = self:spawnDistance(event.dir)
+            local hit = 50
+            travel = event.flight and (event.flight / diff) or ((full - hit) / (speed * 30))
+            -- Если стрелка должна вылететь раньше начала атаки, она стартует ближе
+            local spawn_at = arrive - travel
+            if spawn_at < 0 then
+                event.start = hit + (full - hit) * (arrive / travel)
+                event.flight_left = arrive
+                spawn_at = 0
+            else
+                event.start = full
+                event.flight_left = travel
+            end
+            self.timer:after(spawn_at, function() self:fire(event) end)
         else
             travel = (SHELL_START - SHELL_HIT_DIST) / (speed * 30)
+            self.timer:after(math.max(0, arrive - travel), function() self:fire(event) end)
         end
-        local arrive = (self.opening_lead or 0.6) + event.t / diff
-        self.timer:after(math.max(0, arrive - travel), function() self:fire(event) end)
     end
 
     if self.octagon_from and self.octagon_from > 0 then
-        self.timer:after(0.6 + self.octagon_from / diff, function()
+        self.timer:after(self.lead + intro + self.octagon_from / diff, function()
             local s = Game.battle.soul
             if s and s.setOctagon then
                 s:setOctagon(true)
@@ -193,9 +272,9 @@ function ShieldWave:onStart()
         local cx = arena:getCenter()
         local gerson = self:getAttackers()[1]
         if gerson then gerson:setAnimation("hammer_up") end
-        self.hammer_timer = HammerTimer(cx, -20, self.timer_time)
+        self.hammer_timer = HammerTimer(cx, -20, self.timer_time + intro)
         self:spawnObject(self.hammer_timer)
-        self.timer:after(self.timer_time, function() self:slam() end)
+        self.timer:after(self.timer_time + intro, function() self:slam() end)
     end
 end
 
