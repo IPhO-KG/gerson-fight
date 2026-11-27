@@ -1,0 +1,23 @@
+{
+    "id": "gerson_fight",
+    "name": "Gerson Fight",
+    "subtitle": "Unofficial fan battle (Susie vs Gerson)",
+    "version": "v1.0.0",
+    "engineVer": "v0.11.0-dev",
+    "dev": false,
+    "chapter": 4,
+    "party": [
+        "susie"
+    ],
+    "darkInventory": {
+        "items": [
+            "darkburger",
+            "darkburger",
+            "darkburger"
+        ],
+        "key_items": [
+            "cell_phone"
+        ]
+    },
+    "encounter": "gerson"
+}

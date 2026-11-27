@@ -1,0 +1,382 @@
+diff --git a/conf.lua b/conf.lua
+index e2164e7..30350a6 100644
+--- a/conf.lua
++++ b/conf.lua
+@@ -24,7 +24,7 @@ function love.conf(t)
+         t.highdpi = true
+         t.window.usedpiscale = false
+     else
+-        t.version = "11.5"
++        t.version = "11.4"
+         t.window.highdpi = true
+         t.window.usedpiscale = false
+     end
+diff --git a/main.lua b/main.lua
+index f255323..bf21b63 100644
+--- a/main.lua
++++ b/main.lua
+@@ -2,7 +2,7 @@ require("src.engine.vars")
+ require("src.engine.statevars")
+ require("src.engine.vendcust")
+ 
+-DiscordRPC = require("src.lib.discordrpc")
++DiscordRPC = {}
+ 
+ local major, _, _, _ = love.getVersion()
+ 
+@@ -12,7 +12,7 @@ if major >= 12 then
+     HTTPS_AVAILABLE = true
+ else
+     ---@diagnostic disable-next-line: lowercase-global, different-requires
+-    https = require("src.lib.https")
++    HTTPS_AVAILABLE = false
+ end
+ 
+ ---@diagnostic disable-next-line: lowercase-global
+diff --git a/src/engine/game/debugsystem.lua b/src/engine/game/debugsystem.lua
+index 7e66107..d98a008 100644
+--- a/src/engine/game/debugsystem.lua
++++ b/src/engine/game/debugsystem.lua
+@@ -831,24 +831,23 @@ function DebugSystem:registerSubMenus()
+                             -- Skip over everything that didn't get a match
+                             if i == 0 then
+                                 table.insert(assign_randomly, wave)
+-                                goto continue
+-                            end
+-                            local success
+-                            -- Find the first enemy that can use this wave and set it on them
+-                            for _, enemy in ipairs(enemies) do
+-                                if not enemy.selected_wave then
+-                                    enemy.selected_wave = wave
+-                                    success = true
+-                                    break
++                            else
++                                local success
++                                -- Find the first enemy that can use this wave and set it on them
++                                for _, enemy in ipairs(enemies) do
++                                    if not enemy.selected_wave then
++                                        enemy.selected_wave = wave
++                                        success = true
++                                        break
++                                    end
+                                 end
+-                            end
+ 
+-                            -- Oops! Accidentally assigned all of the enemies this fit on already
+-                            if not success then
+-                                table.insert(assign_randomly, wave)
++                                -- Oops! Accidentally assigned all of the enemies this fit on already
++                                if not success then
++                                    table.insert(assign_randomly, wave)
++                                end
+                             end
+                         end
+-                        ::continue::
+                     end
+                 end
+                 -- Step 3: All the waves we couldn't assign before get chucked on enemies randomly
+diff --git a/src/engine/loadthread.lua b/src/engine/loadthread.lua
+index 702885a..f958c66 100644
+--- a/src/engine/loadthread.lua
++++ b/src/engine/loadthread.lua
+@@ -1,12 +1,10 @@
+----@diagnostic disable: lowercase-global
+-require("love.image")
+-require("love.sound")
++local json = require("src.lib.json")
+ 
+-json = require("src.lib.json")
++local verbose = false
++local data, path_loaded, tileset_image_data
++local out_channel
+ 
+-verbose = false
+-
+-function checkExtension(path, ...)
++local function checkExtension(path, ...)
+     for _, v in ipairs({ ... }) do
+         if path:sub(- #v - 1):lower() == "." .. v then
+             return path:sub(1, - #v - 2), v
+@@ -14,7 +12,7 @@ function checkExtension(path, ...)
+     end
+ end
+ 
+-function combinePath(baseDir, subDir, path)
++local function combinePath(baseDir, subDir, path)
+     local s = subDir
+     if baseDir ~= "" then
+         s = baseDir .. "/" .. s
+@@ -28,7 +26,7 @@ function combinePath(baseDir, subDir, path)
+     return s
+ end
+ 
+-function resetData()
++local function resetData()
+     data = {
+         mods = {},
+         failed_mods = {},
+@@ -352,7 +350,7 @@ local loaders = {
+     end },
+ }
+ 
+-function loadPath(baseDir, loader, path, pre)
++local function loadPath(baseDir, loader, path, pre)
+     if path_loaded[loader][path] then return end
+ 
+     if verbose then
+@@ -388,20 +386,21 @@ function loadPath(baseDir, loader, path, pre)
+     end
+ end
+ 
+--- Channels for thread communications
+-in_channel = love.thread.getChannel("load_in")
+-out_channel = love.thread.getChannel("load_out")
++local output = {}
++out_channel = {
++    getCount = function() return #output end,
++    pop = function() return table.remove(output, 1) end,
++    push = function(_, message) output[#output + 1] = message end,
++}
+ 
+--- Reset data once first
++local in_channel = {}
+ resetData()
+ 
+--- Thread loop
+-while true do
+-    local msg = in_channel:demand()
++function in_channel:push(msg)
+     if msg == "verbose" then
+         verbose = true
+     elseif msg == "stop" then
+-        break
++        return
+     else
+         local key = msg.key or 0
+         local baseDir = msg.dir or ""
+@@ -430,3 +429,5 @@ while true do
+         resetData()
+     end
+ end
++
++return in_channel, out_channel
+diff --git a/src/engine/menu/mainmenucontrols.lua b/src/engine/menu/mainmenucontrols.lua
+index fa01086..e1f760c 100644
+--- a/src/engine/menu/mainmenucontrols.lua
++++ b/src/engine/menu/mainmenucontrols.lua
+@@ -78,21 +78,18 @@ function MainMenuControls:registerModPages()
+     for mod_id, keys in pairs(Input.mod_keybinds) do
+         local page = {}
+         local mod = Kristal.Mods.getMod(mod_id)
+-        if mod["hideKeybinds"] then
+-            goto continue
+-        end
+-
+-        page.title = tostring(mod.name):upper()
+-        page.mod = mod_id
+-        page.entries = {}
++        if not (mod["hideKeybinds"]) then
++            page.title = tostring(mod.name):upper()
++            page.mod = mod_id
++            page.entries = {}
++
++            for _, keybind in ipairs(keys) do
++                table.insert(page.entries,
++                             { keybind = keybind, name = (Input.getBindName(keybind) or keybind:gsub("_", " ")):upper() })
++            end
+ 
+-        for _, keybind in ipairs(keys) do
+-            table.insert(page.entries,
+-                         { keybind = keybind, name = (Input.getBindName(keybind) or keybind:gsub("_", " ")):upper() })
++            table.insert(self.pages, page)
+         end
+-
+-        table.insert(self.pages, page)
+-        ::continue::
+     end
+ end
+ 
+diff --git a/src/engine/ui/component.lua b/src/engine/ui/component.lua
+index a0b2c9d..b9b9015 100644
+--- a/src/engine/ui/component.lua
++++ b/src/engine/ui/component.lua
+@@ -299,15 +299,15 @@ function Component:getInnerWidth()
+ 
+     local width = 0
+     for _, child in ipairs(self:getComponents()) do
+-        if child.x_sizing and child.x_sizing:includes(FillSizing) then goto continue end
+-        local x = (child.x + self.scroll_x) - self.padding[1] - (child.margins and child.margins[1] or 0)
+-        local child_width, _ = child:getScaledSize()
+-        if (child.getTotalSize) then child_width, _ = child:getTotalSize() end
+-        child_width = x + child_width
+-        if child_width > width then
+-            width = child_width
++        if not (child.x_sizing and child.x_sizing:includes(FillSizing)) then
++            local x = (child.x + self.scroll_x) - self.padding[1] - (child.margins and child.margins[1] or 0)
++            local child_width, _ = child:getScaledSize()
++            if (child.getTotalSize) then child_width, _ = child:getTotalSize() end
++            child_width = x + child_width
++            if child_width > width then
++                width = child_width
++            end
+         end
+-        ::continue::
+     end
+     return width
+ end
+@@ -319,15 +319,15 @@ function Component:getInnerHeight()
+ 
+     local height = 0
+     for _, child in ipairs(self:getComponents()) do
+-        if child.y_sizing and child.y_sizing:includes(FillSizing) then goto continue end
+-        local y = (child.y + self.scroll_y) - self.padding[2] - (child.margins and child.margins[2] or 0)
+-        local _, child_height = child:getScaledSize()
+-        if (child.getTotalSize) then _, child_height = child:getTotalSize() end
+-        child_height = y + child_height
+-        if child_height > height then
+-            height = child_height
++        if not (child.y_sizing and child.y_sizing:includes(FillSizing)) then
++            local y = (child.y + self.scroll_y) - self.padding[2] - (child.margins and child.margins[2] or 0)
++            local _, child_height = child:getScaledSize()
++            if (child.getTotalSize) then _, child_height = child:getTotalSize() end
++            child_height = y + child_height
++            if child_height > height then
++                height = child_height
++            end
+         end
+-        ::continue::
+     end
+     return height
+ end
+diff --git a/src/engine/ui/sizing/fit.lua b/src/engine/ui/sizing/fit.lua
+index 4664715..761e2d5 100644
+--- a/src/engine/ui/sizing/fit.lua
++++ b/src/engine/ui/sizing/fit.lua
+@@ -11,15 +11,15 @@ end
+ function FitSizing:getWidth()
+     local width = 0
+     for _, child in ipairs(self:getComponents()) do
+-        if child.x_sizing and child.x_sizing:includes(FillSizing) then goto continue end
+-        local x = child.x - ({self.parent:getScaledPadding()})[1] - (child.margins and ({child:getScaledMargins()})[1] or 0)
+-        local child_width, _ = child:getScaledSize()
+-        if (child.getTotalSize) then child_width, _ = child:getTotalSize() end
+-        child_width = x + child_width
+-        if child_width > width then
+-            width = child_width
++        if not (child.x_sizing and child.x_sizing:includes(FillSizing)) then
++            local x = child.x - ({self.parent:getScaledPadding()})[1] - (child.margins and ({child:getScaledMargins()})[1] or 0)
++            local child_width, _ = child:getScaledSize()
++            if (child.getTotalSize) then child_width, _ = child:getTotalSize() end
++            child_width = x + child_width
++            if child_width > width then
++                width = child_width
++            end
+         end
+-        ::continue::
+     end
+     return width + ({self.parent:getScaledPadding()})[1] + ({self.parent:getScaledPadding()})[3]
+ end
+@@ -28,15 +28,15 @@ end
+ function FitSizing:getHeight()
+     local height = 0
+     for _, child in ipairs(self:getComponents()) do
+-        if child.y_sizing and child.y_sizing:includes(FillSizing) then goto continue end
+-        local y = child.y - ({self.parent:getScaledPadding()})[2] - (child.margins and ({child:getScaledMargins()})[2] or 0)
+-        local _, child_height = child:getScaledSize()
+-        if (child.getTotalSize) then _, child_height = child:getTotalSize() end
+-        child_height = y + child_height
+-        if child_height > height then
+-            height = child_height
++        if not (child.y_sizing and child.y_sizing:includes(FillSizing)) then
++            local y = child.y - ({self.parent:getScaledPadding()})[2] - (child.margins and ({child:getScaledMargins()})[2] or 0)
++            local _, child_height = child:getScaledSize()
++            if (child.getTotalSize) then _, child_height = child:getTotalSize() end
++            child_height = y + child_height
++            if child_height > height then
++                height = child_height
++            end
+         end
+-        ::continue::
+     end
+     return height + ({self.parent:getScaledPadding()})[2] + ({self.parent:getScaledPadding()})[4]
+ end
+diff --git a/src/engine/vendcust.lua b/src/engine/vendcust.lua
+index 90ee41a..7a89639 100644
+--- a/src/engine/vendcust.lua
++++ b/src/engine/vendcust.lua
+@@ -9,14 +9,14 @@
+ ---
+ --- Also set if command parameter `--mod <id>` is passed to the engine, though this value overrides that.
+ ---@type string
+-TARGET_MOD = nil
++TARGET_MOD = "gerson_fight"
+ 
+ --- Disables Kristal's built-in Main menu and
+ --- immediately loads the target mod.
+ ---@type boolean
+-AUTO_MOD_START = false
++AUTO_MOD_START = true
+ 
+ --- Controls whether Kristal development-related features are enabled or not.
+ ---
+ --- For official builds, this is true. In interm builds, this is false.
+-RELEASE_MODE = false
++RELEASE_MODE = true
+diff --git a/src/kristal.lua b/src/kristal.lua
+index 96cdb29..3450041 100644
+--- a/src/kristal.lua
++++ b/src/kristal.lua
+@@ -120,6 +120,8 @@ function love.load(args)
+ 
+     -- load the settings.json
+     Kristal.Config = Kristal.loadConfig()
++    Kristal.Config.skipIntro = true
++    Kristal.Config.autoWindowScale = false
+ 
+     -- load the keybinds
+     Input.loadBinds()
+@@ -195,21 +197,7 @@ function love.load(args)
+     SCREENSHOT_DISPLAY = 1
+     TAKING_SCREENSHOT = false
+ 
+-    -- start load thread
+-    Kristal.Loader.in_channel = love.thread.getChannel("load_in")
+-    Kristal.Loader.out_channel = love.thread.getChannel("load_out")
+-
+-    Kristal.Loader.thread = love.thread.newThread("src/engine/loadthread.lua")
+-    Kristal.Loader.thread:start()
+-
+-    -- start https thread
+-    Kristal.HTTPS.in_channel = love.thread.getChannel("https_in")
+-    Kristal.HTTPS.out_channel = love.thread.getChannel("https_out")
+-
+-    if HTTPS_AVAILABLE then
+-        Kristal.HTTPS.thread = love.thread.newThread("src/engine/httpsthread.lua")
+-        Kristal.HTTPS.thread:start()
+-    end
++    Kristal.Loader.in_channel, Kristal.Loader.out_channel = love.filesystem.load("src/engine/loadthread.lua")()
+ 
+     -- TARGET_MOD being already set -> project developer has
+     -- a preference for auto mod start. We particularly wouldn't
+@@ -1304,7 +1292,7 @@ function Kristal.returnToMenu()
+ 
+     -- Quit the game if the menu is disabled
+     if AUTO_MOD_START and TARGET_MOD then
+-        love.event.quit(0)
++        Kristal.loadMod(TARGET_MOD)
+         return
+     end
+ 
+diff --git a/src/utils/logging/logging.lua b/src/utils/logging/logging.lua
+index ab98f93..167c1ab 100644
+--- a/src/utils/logging/logging.lua
++++ b/src/utils/logging/logging.lua
+@@ -9,7 +9,7 @@ if not success then
+     FFI = nil
+ end
+ 
+-local BIT = require("bit")
++local BIT = nil
+ 
+ ---@class Logging
+ local Logging = {}
