@@ -28,8 +28,9 @@ end
 local Ring, ring_super = Class(Object)
 GersonFX.Ring = Ring
 
-function Ring:init(x, y, max_radius, time)
+function Ring:init(x, y, max_radius, time, color)
     ring_super.init(self, x, y)
+    self.ring_color = color or {1, 1, 1}
     self.t, self.time, self.max_radius = 0, time or 0.4, max_radius or 80
     self.layer = BATTLE_LAYERS["above_bullets"]
 end
@@ -43,10 +44,11 @@ end
 function Ring:draw()
     local p = self.t / self.time
     love.graphics.setLineWidth(3)
-    Draw.setColor(1, 1, 1, 1 - p)
+    local c = self.ring_color
+    Draw.setColor(c[1], c[2], c[3], 1 - p)
     love.graphics.circle("line", 0, 0, self.max_radius * (0.3 + 0.7 * p))
     if p < 0.3 then
-        Draw.setColor(1, 1, 1, 1 - p / 0.3)
+        Draw.setColor(c[1], c[2], c[3], 1 - p / 0.3)
         love.graphics.circle("fill", 0, 0, 22 * (1 - p))
     end
     love.graphics.setLineWidth(1)

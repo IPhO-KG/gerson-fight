@@ -106,6 +106,7 @@ function Mod:startFight(mode, index)
     self.practice = self.run
     for _, chara in ipairs(Game.party) do chara:setHealth(chara:getStat("health")) end
     Game:setTension(0)
+    Mod.buster_count = 0
     Game:encounter("gerson", false)
 end
 

@@ -3,7 +3,8 @@ local Gerson, super = Class(EnemyBattler)
 function Gerson:init()
     super.init(self)
 
-    self.name = "Gerson"
+    -- Так он подписан в меню выбора цели в оригинале
+    self.name = "Hammer of Justice"
     self:setActor("gerson")
 
     self.max_health = 2400
@@ -97,6 +98,11 @@ end
 
 -- Как в оригинале: Герсон уворачивается от любого удара. Kristal при уроне 0
 -- сам пишет MISS и вызывает onDodge.
+-- В оригинале вместо HP знаки вопроса
+function Gerson:getHealthDisplay()
+    return "???"
+end
+
 function Gerson:hurt(amount, battler, on_defeat, color, show_status, attacked)
     return super.hurt(self, 0, battler, on_defeat, color, show_status, attacked)
 end

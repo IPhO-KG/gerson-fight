@@ -13,6 +13,12 @@ function GersonEncounter:init()
     self:addEnemy("gerson")
 end
 
+-- Свой фон: библиотека Герсона, цвет окон меняется по ходам (objects/GersonBackground.lua)
+function GersonEncounter:createBackground()
+    self.bg = Game.battle:addChild(GersonBackground())
+    return self.bg
+end
+
 -- Атаки с полем green_soul = true (waves/shield_*.lua) получают зелёную душу со щитом
 function GersonEncounter:createSoul(x, y, color)
     for _, wave in ipairs(Game.battle.waves or {}) do
@@ -56,39 +62,60 @@ function GersonEncounter:onTurnStart()
     Game.battle.timer:after(1 / 30, function() self:startFinale(gerson) end)
 end
 
+-- Финал как в оригинале: Сьюзи стреляет маленьким снарядом, Герсон уворачивается
+-- и дразнит, Сьюзи бьёт серпом, экран уходит в белое.
 function GersonEncounter:startFinale(gerson)
     local cutscene = Game.battle:startCutscene(function(cutscene)
         Game.battle.battle_ui:clearEncounterText()
         local susie = cutscene:getCharacter("susie")
-        gerson:setAnimation("hammer_up")
+        gerson:setAnimation("idle")
         cutscene:battlerText(gerson, "Hoho! Ya\nweathered the\nwhole storm!")
         cutscene:battlerText(susie, "...Okay.\nI think I get\nit now.", {right = true})
-        cutscene:battlerText(susie, "My turn.\nTake THIS!!!", {right = true})
+        cutscene:battlerText(susie, "Take THIS!!!", {right = true})
 
-        susie:setAnimation("battle/spell")
-        cutscene:wait(0.5)
-        Assets.playSound("rudebuster_swing")
-        local x, y = susie:getRelativePos(susie.width, susie.height / 2 - 10, Game.battle)
-        local tx, ty = gerson:getRelativePos(gerson.width / 2, gerson.height / 2, Game.battle)
-        local hit = false
-        local blast = RudeBusterBeam(true, x, y, tx, ty, function()
-            Assets.playSound("scytheburst")
-            gerson:flash()
-            gerson:shake(6)
-            gerson:setAnimation("hurt")
-            hit = true
-        end)
-        blast.layer = BATTLE_LAYERS["above_ui"]
-        Game.battle:addChild(blast)
-        cutscene:wait(function() return hit end)
-        cutscene:wait(1)
-        gerson:setAnimation("idle")
-        cutscene:battlerText(gerson, "Hah! NOW that's\na hero's swing!")
-        cutscene:battlerText(gerson, "Alright, kid.\nYou win.")
+        -- Маленький бирюзовый снаряд, Герсон уворачивается
+        susie:setAnimation("battle/attack")
+        Assets.playSound("rudebuster_swing", 0.6)
+        local sx, sy = susie:getRelativePos(susie.width, susie.height / 2, Game.battle)
+        local gx, gy = gerson:getRelativePos(gerson.width / 2, gerson.height / 2, Game.battle)
+        local bolt = Sprite("bullets/gerson/star", sx, sy)
+        bolt:setOrigin(0.5, 0.5)
+        bolt:setScale(1.5)
+        bolt:setColor(0.4, 1, 0.9)
+        bolt.layer = BATTLE_LAYERS["above_battlers"]
+        Game.battle:addChild(bolt)
+        bolt.physics.speed_x = (gx - sx) / 18
+        bolt.physics.speed_y = (gy - sy) / 18
+        cutscene:wait(0.45)
+        gerson:onDodge(susie, true)
+        cutscene:wait(0.6)
+        bolt:remove()
+        cutscene:battlerText(gerson, "Hah! Ya\nmissed me!")
+
+        -- Удар серпом и белая вспышка
+        susie:setAnimation("battle/attack")
+        local slash = Sprite("bullets/gerson/crescent", sx + 30, sy)
+        slash:setOrigin(0.5, 0.5)
+        slash:setScale(2)
+        slash:setColor(0.8, 0.75, 1)
+        slash.layer = BATTLE_LAYERS["above_battlers"]
+        Game.battle:addChild(slash)
+        Assets.playSound("scytheburst", 1)
+        Game.battle.timer:tween(0.3, slash, {rotation = -math.pi * 0.8, alpha = 0})
+        local white = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+        white:setColor(1, 1, 1, 0)
+        white.layer = BATTLE_LAYERS["top"]
+        Game.battle:addChild(white)
+        cutscene:wait(0.4)
+        Game.battle.timer:tween(1.6, white, {alpha = 1})
+        Game.battle.music:fade(0, 1.5)
+        cutscene:wait(2.4)
     end)
     cutscene:after(function()
-        gerson:setAnimation("idle")
-        Game.battle:setState("VICTORY")
+        local hitless = Mod.run and Mod.run.mode == "hitless"
+        Mod.last_result = hitless and "HITLESS: CLEAR! NO HITS" or "NORMAL: CLEAR!"
+        Mod.return_to_menu = true
+        Game.battle:returnToWorld()
     end, true)
 end
 
