@@ -4,31 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Play as Susie and face Gerson in a free DELTARUNE fan battle.">
-  <meta name="theme-color" content="#111518">
-  <title>Gerson Fight</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="player.js"></script>
+  <meta name="theme-color" content="#000000">
+  <title>gerson_fight</title>
+  <link rel="stylesheet" href="style.css?v=1.1.0">
+  <script defer src="player.js?v=1.1.0"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Gerson Fight</h1>
-      <a class="download" href="Gerson-Fight-v1.0.0.zip" download>Download for Kristal</a>
-    </header>
-    <section class="screen" aria-label="Gerson Fight game">
-      <canvas id="canvas" width="640" height="480" tabindex="0" aria-label="Game screen"></canvas>
-      <div class="cover" id="cover">
-        <button id="play" type="button">Start fight</button>
+  <main class="screen" id="screen" aria-label="gerson_fight game">
+    <canvas id="canvas" width="640" height="480" tabindex="0" aria-label="Game screen"></canvas>
+    <div class="cover" id="cover">
+      <div class="portrait" aria-hidden="true"><img src="gerson-portrait.png" alt="" width="68" height="50"></div>
+      <div class="brief">
+        <p class="matchup">Susie vs. Gerson</p>
+        <h1>gerson_fight</h1>
+        <div class="actions">
+          <button id="play" type="button">Start fight</button>
+          <button id="help" type="button" aria-controls="guide" aria-expanded="false">Controls</button>
+        </div>
         <p id="status" role="status"></p>
+        <div class="controls" id="guide" hidden>
+          <p><kbd>WASD</kbd> or <kbd>↑↓←→</kbd> to move or turn the shield.</p>
+          <p><kbd>Z</kbd> to confirm, <kbd>X</kbd> to cancel, <kbd>F</kbd> for fullscreen.</p>
+        </div>
+        <nav class="links" aria-label="Project links">
+          <a href="Gerson-Fight-v1.1.0.zip" download>Download for Kristal</a>
+          <a href="THIRD-PARTY.txt">Credits</a>
+        </nav>
       </div>
-    </section>
-    <nav class="controls" aria-label="Game controls">
-      <span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> Move / aim shield</span>
-      <span><kbd>Z</kbd> Confirm</span>
-      <span><kbd>X</kbd> Cancel</span>
-      <button id="fullscreen" type="button" hidden>Fullscreen</button>
-    </nav>
-    <footer>Unofficial DELTARUNE fan project by Emir. DELTARUNE and its characters belong to Toby Fox. <a href="THIRD-PARTY.txt">Credits</a></footer>
+    </div>
+    <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)" hidden>⛶</button>
   </main>
 </body>
 </html>

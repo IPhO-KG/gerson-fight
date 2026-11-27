@@ -326,16 +326,17 @@ diff --git a/src/kristal.lua b/src/kristal.lua
 index 96cdb29..3450041 100644
 --- a/src/kristal.lua
 +++ b/src/kristal.lua
-@@ -120,6 +120,8 @@ function love.load(args)
+@@ -120,6 +120,9 @@ function love.load(args)
  
      -- load the settings.json
      Kristal.Config = Kristal.loadConfig()
 +    Kristal.Config.skipIntro = true
 +    Kristal.Config.autoWindowScale = false
++    Kristal.Config.fps = 0
  
      -- load the keybinds
      Input.loadBinds()
-@@ -195,21 +197,7 @@ function love.load(args)
+@@ -195,21 +198,7 @@ function love.load(args)
      SCREENSHOT_DISPLAY = 1
      TAKING_SCREENSHOT = false
  
@@ -358,7 +359,7 @@ index 96cdb29..3450041 100644
  
      -- TARGET_MOD being already set -> project developer has
      -- a preference for auto mod start. We particularly wouldn't
-@@ -1304,7 +1292,7 @@ function Kristal.returnToMenu()
+@@ -1304,7 +1293,7 @@ function Kristal.returnToMenu()
  
      -- Quit the game if the menu is disabled
      if AUTO_MOD_START and TARGET_MOD then

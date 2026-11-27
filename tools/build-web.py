@@ -2,6 +2,7 @@
 """Build the GitHub Pages version of Gerson Fight from the Kristal mod."""
 
 from argparse import ArgumentParser
+from json import loads
 from pathlib import Path
 from shutil import copy2
 from subprocess import run
@@ -36,7 +37,8 @@ def add_paths(archive, folder, paths):
 
 def build(output, checkout):
     output.mkdir(parents=True, exist_ok=True)
-    release_zip = output / "Gerson-Fight-v1.0.0.zip"
+    mod_info = loads((ROOT / "mod.json").read_text(encoding="utf-8"))
+    release_zip = output / f"Gerson-Fight-{mod_info['version']}.zip"
     with ZipFile(release_zip, "w", ZIP_DEFLATED) as archive:
         add_paths(archive, ROOT, MOD_PATHS)
 
@@ -57,13 +59,14 @@ def build(output, checkout):
         runtime = staging / "runtime"
         run([
             "npx", "--yes", "--package=love.js@11.4.1", "love.js", "--compatibility",
-            "--title", "Gerson Fight", "--memory", "268435456", str(game), str(runtime),
+            "--title", mod_info["name"], "--memory", "268435456", str(game), str(runtime),
         ], check=True)
         for name in RUNTIME_FILES:
             copy2(runtime / name, output / name)
 
     for name in PAGE_FILES:
         copy2(ROOT / "web" / name, output / name)
+    copy2(ROOT / "assets/sprites/enemies/gerson/idle_1.png", output / "gerson-portrait.png")
     (output / ".nojekyll").touch()
 
 

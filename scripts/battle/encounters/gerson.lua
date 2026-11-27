@@ -20,7 +20,9 @@ function GersonEncounter:createSoul(x, y, color)
             return GreenSoul(x, y)
         end
     end
-    return super.createSoul(self, x, y, color)
+    local soul = super.createSoul(self, x, y, color)
+    soul.speed = 5
+    return soul
 end
 
 -- После победы / пощады возвращаемся в меню Kristal

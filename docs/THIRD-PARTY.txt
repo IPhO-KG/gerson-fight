@@ -1,6 +1,7 @@
-Gerson Fight is an unofficial, free DELTARUNE fan project by Emir.
+gerson_fight is an unofficial, free DELTARUNE fan project by Emir.
 DELTARUNE and its characters and sprites belong to Toby Fox.
 The sprites used for Gerson were sourced from The Spriters Resource.
+Battle music: “Hammer of Justice” by Toby Fox, provided by the project author.
 
 Kristal v0.11.0-dev (6a976a96060e)
 https://github.com/KristalTeam/Kristal

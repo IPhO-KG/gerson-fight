@@ -21,7 +21,7 @@ function GreenSoul:init(x, y)
     self.shield_flash = 0
 end
 
--- Душа не двигается: стрелки только поворачивают щит
+-- Душа не двигается: клавиши направления поворачивают щит
 function GreenSoul:doMovement()
     self.moving_x, self.moving_y = 0, 0
 
@@ -55,11 +55,11 @@ function GreenSoul:onBlock()
 end
 
 function GreenSoul:update()
+    super.update(self)
     -- Плавный поворот щита по кратчайшей дуге
     local diff = (self.shield_dir - self.shield_angle + math.pi) % (math.pi * 2) - math.pi
-    self.shield_angle = self.shield_angle + diff * math.min(1, 0.6 * DTMULT)
+    self.shield_angle = self.shield_angle + diff * (1 - 0.4 ^ DTMULT)
     self.shield_flash = math.max(0, self.shield_flash - DT * 4)
-    super.update(self)
 end
 
 function GreenSoul:draw()

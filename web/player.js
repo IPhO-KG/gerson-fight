@@ -1,12 +1,20 @@
 const canvas = document.querySelector('#canvas');
+const stage = document.querySelector('#screen');
 const cover = document.querySelector('#cover');
 const play = document.querySelector('#play');
+const help = document.querySelector('#help');
+const guide = document.querySelector('#guide');
 const status = document.querySelector('#status');
 const fullscreen = document.querySelector('#fullscreen');
+const release = new URL(document.currentScript.src).searchParams.get('v');
+
+function versioned(source) {
+    return release ? `${source}?v=${encodeURIComponent(release)}` : source;
+}
 
 function showError() {
     cover.hidden = false;
-    status.textContent = 'The game could not start. Reload this page to try again.';
+    status.textContent = 'The fight could not start. Reload the page or download the Kristal version below.';
 }
 
 function addScript(source) {
@@ -19,12 +27,43 @@ function addScript(source) {
     });
 }
 
-fullscreen.addEventListener('click', async () => {
+async function toggleFullscreen() {
     try {
-        await canvas.requestFullscreen();
-        canvas.focus();
-    } catch {
-        canvas.focus();
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        } else {
+            await stage.requestFullscreen();
+        }
+    } catch (error) {
+        console.warn('Fullscreen is unavailable.', error);
+    }
+    if (cover.hidden) canvas.focus({preventScroll: true});
+}
+
+fullscreen.hidden = !document.fullscreenEnabled;
+fullscreen.addEventListener('click', toggleFullscreen);
+function toggleGuide(show) {
+    guide.hidden = !show;
+    help.setAttribute('aria-expanded', String(show));
+}
+
+help.addEventListener('click', () => toggleGuide(guide.hidden));
+document.addEventListener('fullscreenchange', () => {
+    fullscreen.setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen');
+});
+document.addEventListener('keydown', (event) => {
+    if (event.code === 'KeyF' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !fullscreen.hidden) {
+        event.preventDefault();
+        toggleFullscreen();
+        return;
+    }
+    if (cover.hidden || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === 'KeyZ' && !play.hidden) {
+        event.preventDefault();
+        if (document.activeElement === help) help.click();
+        else play.click();
+    } else if (event.code === 'KeyX' && !guide.hidden) {
+        toggleGuide(false);
     }
 });
 
@@ -46,6 +85,7 @@ play.addEventListener('click', async () => {
         arguments: ['./game.love'],
         INITIAL_MEMORY: 268435456,
         canvas,
+        locateFile: (name, directory = '') => directory + versioned(name),
         printErr: console.error.bind(console),
         setStatus(message) {
             if (message) status.textContent = message;
@@ -54,14 +94,13 @@ play.addEventListener('click', async () => {
             cover.hidden = true;
             canvas.style.visibility = 'visible';
             canvas.focus({preventScroll: true});
-            fullscreen.hidden = !canvas.requestFullscreen;
         },
         onAbort: showError,
     };
 
     try {
-        await addScript('game.js');
-        await addScript('love.js');
+        await addScript(versioned('game.js'));
+        await addScript(versioned('love.js'));
         await window.Love(window.Module);
     } catch (error) {
         console.error(error);
