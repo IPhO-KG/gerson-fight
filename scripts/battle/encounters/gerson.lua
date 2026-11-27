@@ -29,6 +29,27 @@ end
 -- финальная сцена: Сьюзи отвечает своим ударом, и бой заканчивается победой.
 function GersonEncounter:onTurnStart()
     local gerson = Game.battle.enemies[1]
+
+    -- PRACTICE / SINGLE ATTACK / ENDLESS: вместо хода игрока сразу следующая атака
+    local run = Mod.run
+    if run and run.mode ~= "hitless" then
+        Game.battle.timer:after(1 / 30, function()
+            if not Game.battle or Game.battle.state ~= "ACTIONSELECT" then return end
+            if run.mode == "single" and run.runs >= 1 then
+                Mod:finishRun(string.format("SINGLE: %s - HITS: %d", run.name, run.hits))
+                return
+            end
+            local wave, turn, difficulty = Mod:nextAttack()
+            if gerson then
+                gerson.turn = turn
+                gerson.difficulty = difficulty
+            end
+            run.runs = run.runs + 1
+            Game.battle:setState("DEFENDINGBEGIN", {wave})
+        end)
+        return
+    end
+
     if self.finale_started or not gerson or (gerson.turn or 0) < #gerson.wave_order then return end
     self.finale_started = true
     -- Движок после onTurnStart сам ставит ход игрока, поэтому сцену запускаем кадром позже
@@ -71,8 +92,11 @@ function GersonEncounter:startFinale(gerson)
     end, true)
 end
 
--- После победы / пощады возвращаемся в меню Kristal
+-- После победы / пощады / выхода из практики возвращаемся в титульное меню
 function GersonEncounter:onReturnToWorld(events)
+    if Mod.run and Mod.run.mode == "hitless" then
+        Mod.last_result = "HITLESS: CLEAR! NO HITS"
+    end
     Mod.return_to_menu = true
 end
 

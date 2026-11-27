@@ -95,6 +95,38 @@ function Gerson:getEnemyDialogue()
     return self.dialogue_lines[(self.turn % #self.dialogue_lines) + 1]
 end
 
+-- Как в оригинале: Герсон уворачивается от любого удара. Kristal при уроне 0
+-- сам пишет MISS и вызывает onDodge.
+function Gerson:hurt(amount, battler, on_defeat, color, show_status, attacked)
+    return super.hurt(self, 0, battler, on_defeat, color, show_status, attacked)
+end
+
+-- Уворот: подпрыгивает вверх-назад в позу спиной, вокруг вспыхивают звёздочки
+function Gerson:onDodge(battler, attacked)
+    if self.dodging then return end
+    self.dodging = true
+    local x, y = self.x, self.y
+    self:setAnimation("dodge")
+    Assets.playSound("jump", 0.6)
+    Game.battle.timer:tween(0.15, self, {x = x + 16, y = y - 22}, "out-quad")
+    for i = 1, 5 do
+        local star = Sprite(i % 2 == 0 and "bullets/gerson/star" or "bullets/gerson/star_small",
+            x + 10 + MathUtils.random(-20, 30), y - 70 + MathUtils.random(-25, 15))
+        star:setOrigin(0.5, 0.5)
+        star:setColor(1, 0.9, 0.2)
+        star.layer = BATTLE_LAYERS["above_battlers"]
+        Game.battle:addChild(star)
+        star.physics.speed_y = -1
+        star:fadeOutAndRemove(0.6 + i * 0.05)
+    end
+    Game.battle.timer:after(0.7, function()
+        Game.battle.timer:tween(0.15, self, {x = x, y = y}, "in-quad", function()
+            self:setAnimation("idle")
+            self.dodging = false
+        end)
+    end)
+end
+
 function Gerson:onAct(battler, name)
     if name == "Taunt" then
         self:addMercy(20)

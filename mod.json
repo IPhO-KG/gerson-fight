@@ -2,7 +2,7 @@
     "id": "gerson_fight",
     "name": "Gerson Simulation",
     "subtitle": "Unofficial fan battle (Susie vs Gerson)",
-    "version": "v1.3.1",
+    "version": "v1.4.0",
     "engineVer": "v0.11.0-dev",
     "setWindowTitleAndIcon": true,
     "dev": false,
@@ -19,6 +19,5 @@
         "key_items": [
             "cell_phone"
         ]
-    },
-    "encounter": "gerson"
+    }
 }

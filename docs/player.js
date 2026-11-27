@@ -40,6 +40,31 @@ async function toggleFullscreen() {
     if (cover.hidden) canvas.focus({preventScroll: true});
 }
 
+// Браузер иногда теряет событие отпускания клавиши: окно потеряло фокус, всплыли
+// «залипающие клавиши» Windows после нескольких нажатий Shift, сменился полноэкранный
+// режим. Тогда игра считает клавишу зажатой (например, Shift = медленный режим).
+// Поэтому в такие моменты сами «отпускаем» все клавиши, которые сейчас зажаты.
+const heldKeys = new Map();
+window.addEventListener('keydown', (event) => { heldKeys.set(event.code, event); }, true);
+window.addEventListener('keyup', (event) => { heldKeys.delete(event.code); }, true);
+
+function releaseAllKeys() {
+    for (const pressed of heldKeys.values()) {
+        const release = new KeyboardEvent('keyup', {
+            key: pressed.key, code: pressed.code, location: pressed.location, bubbles: true,
+        });
+        // love.js читает устаревшие keyCode/which, их нельзя задать в конструкторе
+        Object.defineProperty(release, 'keyCode', {get: () => pressed.keyCode});
+        Object.defineProperty(release, 'which', {get: () => pressed.which});
+        window.dispatchEvent(release);
+    }
+    heldKeys.clear();
+}
+
+window.addEventListener('blur', releaseAllKeys);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllKeys(); });
+document.addEventListener('fullscreenchange', releaseAllKeys);
+
 fullscreen.hidden = !document.fullscreenEnabled;
 fullscreen.addEventListener('click', toggleFullscreen);
 function toggleGuide(show) {
@@ -52,7 +77,7 @@ document.addEventListener('fullscreenchange', () => {
     fullscreen.setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen');
 });
 document.addEventListener('keydown', (event) => {
-    if (event.code === 'KeyF' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !fullscreen.hidden) {
+    if (event.code === 'KeyF' && !event.repeat && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !fullscreen.hidden) {
         event.preventDefault();
         toggleFullscreen();
         return;

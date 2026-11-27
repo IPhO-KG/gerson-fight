@@ -26,6 +26,7 @@ function actor:init()
         ["dash"]      = {"dash", 1 / 15, true},
         ["land"]      = {"land", 1 / 12, false},
         ["swing"]     = {"swing", 1 / 10, false},
+        ["dodge"]     = {"dodge", 1, true},          -- уворот от удара Сьюзи
     }
 
     -- Смещения: ноги на одном уровне с idle (68x50), по центру
@@ -40,6 +41,7 @@ function actor:init()
         ["dash"]      = {-19, 0},
         ["land"]      = {-6, -22},
         ["swing"]     = {-13, -44},
+        ["dodge"]     = {14, -3},
     }
 end
 

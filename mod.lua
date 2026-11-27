@@ -7,6 +7,25 @@ local keyboard_alternatives = {
     confirm = {"z"}, cancel = {"x"},
 }
 
+-- Атаки для режима PRACTICE, в порядке боя. turn нужен атакам, которые
+-- отличаются на позднем ходу (второй фонтан молотов гуще).
+Mod.ATTACKS = {
+    {name = "ARROWS",            wave = "arrows_1",        turn = 1},
+    {name = "FAST ARROWS",       wave = "arrows_2",        turn = 2},
+    {name = "OCTAGON ARROWS",    wave = "arrows_3",        turn = 3},
+    {name = "HAMMER BELL",       wave = "arrows_timer",    turn = 4},
+    {name = "SHELL PING-PONG",   wave = "shell_pingpong",  turn = 5},
+    {name = "HAMMER FOUNTAIN",   wave = "hammer_fountain", turn = 6},
+    {name = "EIGHT-WAY ARROWS",  wave = "arrows_8dir",     turn = 7},
+    {name = "SHELL TRAINS",      wave = "shells_1",        turn = 8},
+    {name = "SHELL MIX",         wave = "shells_2",        turn = 9},
+    {name = "BELL + COLUMNS",    wave = "shells_timer",    turn = 10},
+    {name = "CLONE ROWS",        wave = "clone_rows",      turn = 11},
+    {name = "HAMMER FOUNTAIN II", wave = "hammer_fountain", turn = 12},
+    {name = "SHELL STORM",       wave = "shells_storm",    turn = 13},
+    {name = "FINALE",            wave = "finale",          turn = 14},
+}
+
 function Mod:init()
     Mod.logger = Logger("gerson_fight", ConsoleFormats.GREEN)
     Mod.logger:info("Loaded " .. self.info.name .. "!")
@@ -25,11 +44,143 @@ function Mod:init()
         end
         return result
     end)
+
+    -- Считаем попадания. PRACTICE: умереть нельзя. HITLESS: первое попадание
+    -- заканчивает попытку. ENDLESS / SINGLE: попытка кончается, когда HP на нуле.
+    Utils.hook(Battle, "hurt", function(original, battle, ...)
+        local result = original(battle, ...)
+        local run = Mod.run
+        if run then
+            run.hits = run.hits + 1
+            if run.mode == "practice" then
+                for _, battler in ipairs(battle.party) do
+                    battler.chara:setHealth(battler.chara:getStat("health"))
+                end
+            elseif run.mode == "hitless" then
+                local gerson = battle.enemies[1]
+                Mod:finishRun(string.format("HITLESS: HIT ON ATTACK %d", gerson and gerson.turn or 1))
+            elseif run.mode == "endless" or run.mode == "single" then
+                local alive = false
+                for _, battler in ipairs(battle.party) do
+                    if battler.chara:getHealth() > 0 then alive = true end
+                    battler.chara:setHealth(math.max(1, battler.chara:getHealth()))
+                end
+                if not alive then
+                    Mod:finishRun(run.mode == "endless"
+                        and string.format("ENDLESS: SURVIVED %d ATTACKS", math.max(0, run.runs - 1))
+                        or string.format("SINGLE: %s - DOWN", run.name))
+                end
+            end
+        end
+        return result
+    end)
+end
+
+-- Сразу после загрузки показываем титульный экран
+function Mod:postLoad()
+    self:showMenu()
+end
+
+function Mod:showMenu()
+    self.run, self.practice = nil, nil
+    self.menu = TitleMenu()
+    Game.stage:addChild(self.menu)
+end
+
+-- Начать бой в режиме mode ("normal", "hitless", "endless", "single", "practice").
+-- index — номер атаки из Mod.ATTACKS для single/practice.
+function Mod:startFight(mode, index)
+    if self.menu then
+        self.menu:remove()
+        self.menu = nil
+    end
+    local attack = index and Mod.ATTACKS[index]
+    self.run = {
+        mode = mode, hits = 0, runs = 0,
+        wave = attack and attack.wave, turn = attack and attack.turn, name = attack and attack.name,
+        bag = {},
+    }
+    -- В обычном бою HUD и счётчик не нужны
+    if mode == "normal" then self.run = nil end
+    -- Совместимость со старым кодом encounter: practice = текущий забег с повтором атаки
+    self.practice = self.run
+    for _, chara in ipairs(Game.party) do chara:setHealth(chara:getStat("health")) end
+    Game:setTension(0)
+    Game:encounter("gerson", false)
+end
+
+-- Следующая атака для забега (encounter вызывает в начале каждого хода)
+function Mod:nextAttack()
+    local run = self.run
+    if run.mode == "endless" then
+        if #run.bag == 0 then
+            for i = 1, #Mod.ATTACKS - 1 do run.bag[i] = i end -- финал не повторяем
+            TableUtils.shuffle(run.bag)
+        end
+        local attack = Mod.ATTACKS[table.remove(run.bag)]
+        run.wave, run.turn, run.name = attack.wave, attack.turn, attack.name
+        run.difficulty = 1 + 0.05 * run.runs
+    end
+    return run.wave, run.turn, run.difficulty or 1
+end
+
+-- Закончить забег и вернуться в меню (выполняется в postUpdate, не посреди кадра боя)
+-- result = строка для меню или nil (выход без результата)
+function Mod:finishRun(result)
+    if self.finishing ~= nil then return end
+    self.finishing = result or false
+end
+
+-- C в бою (кроме NORMAL) выходит в меню. Пока открыто меню, клавиши не доходят до пустого мира.
+function Mod:onKeyPressed(key, is_repeat)
+    if self.menu then return true end
+    if self.run and Game.battle and Input.is("menu", key) then
+        self:finishRun(nil)
+        return true
+    end
 end
 
 function Mod:postUpdate()
+    if self.finishing ~= nil and Game.battle then
+        local result = self.finishing
+        self.last_result = result ~= false and result or nil
+        self.finishing = nil
+        self.return_to_menu = true
+        Game.battle:returnToWorld()
+    end
     if self.return_to_menu and not Game.battle then
         self.return_to_menu = false
-        Kristal.returnToMenu()
+        self:showMenu()
     end
+
+    -- Защита от «залипших» клавиш: если окно потеряло событие отпускания,
+    -- LÖVE уже не видит клавишу зажатой, а Kristal ещё видит. Отпускаем её.
+    for key, down in pairs(Input.key_down) do
+        if down and type(key) == "string" and not key:find(":") then
+            local ok, really_down = pcall(love.keyboard.isDown, key)
+            if ok and not really_down then
+                Input.onKeyReleased(key)
+            end
+        end
+    end
+end
+
+-- Подсказка поверх боя во всех режимах, кроме NORMAL
+function Mod:postDraw()
+    local run = self.run
+    if not (run and Game.battle) then return end
+    love.graphics.setFont(Assets.getFont("main"))
+    local text
+    if run.mode == "endless" then
+        text = string.format("ENDLESS  ATTACK %d: %s   HITS: %d   C: MENU", run.runs, run.name or "", run.hits)
+    elseif run.mode == "hitless" then
+        local gerson = Game.battle.enemies[1]
+        text = string.format("HITLESS  ATTACK %d / 14   C: MENU", gerson and gerson.turn or 0)
+    else
+        text = string.format("%s: %s   HITS: %d   C: MENU", run.mode == "practice" and "PRACTICE" or "SINGLE", run.name or "", run.hits)
+    end
+    Draw.setColor(0, 0, 0, 0.6)
+    love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, 22)
+    Draw.setColor(1, 1, 1, 1)
+    love.graphics.print(text, 8, 3, 0, 0.5, 0.5)
 end

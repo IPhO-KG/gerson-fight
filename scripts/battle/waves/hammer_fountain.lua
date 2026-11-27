@@ -12,7 +12,7 @@ function HammerFountain:init()
 end
 
 -- Позиции Герсона относительно его обычного места
-local SPOTS = {{0, 0}, {-30, -70}, {25, -35}, {-45, -15}, {10, -90}, {-20, 20}}
+local SPOTS = {{0, 0}, {-25, -40}, {20, -20}, {-40, -10}, {10, -55}, {-15, 15}}
 
 function HammerFountain:onStart()
     local gerson = self:getAttackers()[1]
