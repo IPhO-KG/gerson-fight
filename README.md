@@ -1,4 +1,4 @@
-# gerson_fight
+# Gerson Simulation
 
 Бой Сьюзи с Герсоном в стиле секретного боя из DELTARUNE Chapter 4.
 Мод для движка [Kristal](https://github.com/KristalTeam/Kristal).
@@ -8,7 +8,7 @@
 
 ## Версия для браузера
 
-[Играть в браузере](https://npho.edu.kg/gerson-fight/)
+[Играть в браузере](https://npho.edu.kg/gerson-simulation/)
 
 Нажмите **Start fight**. Клавиша **F** переключает полноэкранный режим. Для игры нужны клавиатура и браузер с WebGL. Если браузер не запускает графику, скачайте версию для Kristal.
 
@@ -16,8 +16,8 @@
 
 1. Скачайте [Kristal Nightly](https://kristal.cc/wiki/downloading#nightly-releases). Сборка проверена на Kristal v0.11.0-dev (`6a976a96060e`). Для запуска версии `.love` понадобится [LÖVE](https://love2d.org/).
 2. Запустите Kristal и откройте папку проектов через главное меню.
-3. Скачайте [Gerson-Fight-v1.3.0.zip](https://npho.edu.kg/gerson-fight/Gerson-Fight-v1.3.0.zip) и положите архив в папку проектов. При установке из исходников положите туда папку с `mod.json`.
-4. Обновите список проектов или перезапустите Kristal, затем выберите **gerson_fight**.
+3. Скачайте [Gerson-Simulation-v1.3.1.zip](https://npho.edu.kg/gerson-simulation/Gerson-Simulation-v1.3.1.zip) и положите архив в папку проектов. При установке из исходников положите туда папку с `mod.json`.
+4. Обновите список проектов или перезапустите Kristal, затем выберите **Gerson Simulation**.
 
 **Управление.** WASD или стрелки перемещают душу и поворачивают топор-щит. **Z** подтверждает выбор, **X** отменяет.
 
