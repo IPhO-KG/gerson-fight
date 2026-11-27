@@ -75,6 +75,46 @@ function ShieldWave:octagonAt(t)
     self.octagon_from = t
 end
 
+-- The opening is improvised in phrases. Times and directions refer to the
+-- shield contact, including the opposite-side contact of a yellow arrow.
+function ShieldWave:openingPattern(pace, yellow_chance, base_speed)
+    self.opening_lead = 1.45
+    local last_beat = 6.25
+    self.time = self.opening_lead + last_beat + 0.55
+
+    local function between(low, high)
+        return low + (high - low) * love.math.random()
+    end
+
+    local t, phrase = 0, 1
+    local direction = 2 * love.math.random(0, 3)
+    local featured_yellow = love.math.random(2, 3)
+    while t <= last_beat do
+        local speed = base_speed + between(-0.25, 0.25)
+        local count = phrase == 1 and 2 or love.math.random(1, 3)
+        local switch_at_end = phrase > 1 and count > 1 and love.math.random() < 0.38
+        local yellow = phrase > 1 and (phrase == featured_yellow or love.math.random() < yellow_chance)
+        local yellow_beat = yellow and love.math.random(1, count)
+        for i = 1, count do
+            if i > 1 then
+                if switch_at_end and i == count then
+                    direction = (direction + 2 * love.math.random(1, 3)) % 8
+                    t = t + between(0.40, 0.51) * pace
+                else
+                    t = t + between(0.24, 0.36) * pace
+                end
+            end
+            if t > last_beat then break end
+            local reverse = i == yellow_beat
+            local side = reverse and (direction + 4) % 8 or direction
+            self:arrow(t, side, reverse, speed)
+        end
+        t = t + between(0.58, 0.91) * pace
+        direction = (direction + 2 * love.math.random(1, 3)) % 8
+        phrase = phrase + 1
+    end
+end
+
 -- Случайный поток. opts:
 --   gap       базовый интервал между прилётами
 --   dirs      разрешённые направления (по умолчанию 4 стороны)
@@ -118,6 +158,8 @@ end
 
 function ShieldWave:onStart()
     local diff = self:getDifficulty()
+    -- Keep shield changes readable even when Endless accelerates the opener.
+    if self.opening_lead then diff = math.min(diff, 1.4) end
     local soul = Game.battle.soul
     if soul and soul.setOctagon then soul:setOctagon(self.octagon_from == 0) end
 
@@ -132,7 +174,7 @@ function ShieldWave:onStart()
         else
             travel = (SHELL_START - SHELL_HIT_DIST) / (speed * 30)
         end
-        local arrive = 0.6 + event.t / diff
+        local arrive = (self.opening_lead or 0.6) + event.t / diff
         self.timer:after(math.max(0, arrive - travel), function() self:fire(event) end)
     end
 
