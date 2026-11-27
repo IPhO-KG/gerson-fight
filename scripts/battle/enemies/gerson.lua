@@ -13,7 +13,7 @@ function Gerson:init()
     self.defense = 2
     self.money = 0
 
-    -- SPARE без ACT не даёт пощады: её надо заработать действиями
+    -- Пощады нет, как в оригинале: бой заканчивается по сценарию после 14 атак
     self.spare_points = 0
 
     -- Бой идёт по сценарию оригинала: 14 ходов подряд, потом финальная сцена
@@ -69,11 +69,7 @@ function Gerson:init()
     }
     self.low_health_text = "* Gerson is breathing heavily,\nbut he's still grinning."
 
-    -- В бою только Сьюзи, поэтому все ACT лежат в её меню магии
-    self:registerActFor("susie", "Check")
-    self:registerActFor("susie", "Taunt", "Mercy\n+20")
-    self:registerActFor("susie", "Listen", "Mercy\n+15")
-    self:registerActFor("susie", "Duel", "Mercy\n+35", nil, 40)
+    -- В оригинале у Сьюзи нет ACT: только FIGHT, MAGIC (Rude Buster, OKHeal), ITEM, SPARE, DEFEND
 end
 
 -- Атаки по порядку; после 14-го хода encounter запускает финальную сцену
@@ -131,36 +127,6 @@ function Gerson:onDodge(battler, attacked)
             self.dodging = false
         end)
     end)
-end
-
-function Gerson:onAct(battler, name)
-    if name == "Taunt" then
-        self:addMercy(20)
-        self.dialogue_override = "Hah! Got a\nmouth on ya!\nI like it!"
-        return "* Susie called Gerson an old\nfossil.\n* He laughed so hard he coughed."
-
-    elseif name == "Listen" then
-        self:addMercy(15)
-        self.dialogue_override = "Where was I...?\nAh, yes!"
-        return {
-            "* Susie listened to Gerson's\nstory about the old days.",
-            "* She pretended not to care.\n* She cared a little."
-        }
-
-    elseif name == "Duel" then
-        self:addMercy(35)
-        self.dialogue_override = "Now THAT'S\nthe spirit!"
-        return {
-            "* Susie challenged Gerson to a\nproper duel!",
-            "* Gerson's shell rattles with\nexcitement."
-        }
-
-    elseif name == "Standard" then
-        self:addMercy(10)
-        return "* Susie flexed at Gerson.\n* Gerson flexed back."
-    end
-
-    return super.onAct(self, battler, name)
 end
 
 return Gerson
