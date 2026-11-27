@@ -8,15 +8,15 @@
 
 ## Версия для браузера
 
-Для GitHub Pages выберите **Settings → Pages → Deploy from a branch → main → /docs**. Веб-сборка лежит в `docs/`. Она запускает этот же мод и работает с клавиатурой.
+[Играть в Gerson Fight](https://npho.edu.kg/gerson-fight/)
 
-Для локальной проверки запустите `python3 -m http.server 8000` из корня репозитория и откройте `http://localhost:8000/docs/`. Чтобы пересобрать сайт после изменения мода, выполните `python3 tools/build-web.py docs`. Нужны Python, Git и Node.js.
+Нажмите **Start fight**. Для игры нужны клавиатура и браузер с WebGL. Если браузер не запускает графику, скачайте версию для Kristal.
 
 ## Как запустить
 
 1. Скачайте [Kristal Nightly](https://kristal.cc/wiki/downloading#nightly-releases). Сборка проверена на Kristal v0.11.0-dev (`6a976a96060e`). Для запуска версии `.love` понадобится [LÖVE](https://love2d.org/).
 2. Запустите Kristal и откройте папку проектов через главное меню.
-3. Положите в неё `Gerson-Fight-v1.0.0.zip` целиком. Если вы скачали исходники, положите туда папку с `mod.json`.
+3. Скачайте [Gerson-Fight-v1.0.0.zip из Releases](https://github.com/IPhO-KG/gerson-fight/releases/tag/v1.0.0) и положите архив в папку проектов. При установке из исходников положите туда папку с `mod.json`.
 4. Обновите список проектов или перезапустите Kristal, затем выберите **Gerson Fight**.
 
 **Управление.** Стрелки перемещают душу или поворачивают щит. По умолчанию **Z** подтверждает выбор, **X** отменяет.
@@ -83,6 +83,10 @@ gerson_fight/
 ```
 
 Текст в игре на английском: стандартный шрифт Kristal не поддерживает кириллицу.
+
+## Веб-сборка
+
+GitHub Pages публикует папку `docs/` из ветки `main`. Чтобы проверить её локально, запустите `python3 -m http.server 8000` из корня репозитория и откройте `http://localhost:8000/docs/`. Для пересборки после изменения мода выполните `python3 tools/build-web.py docs`. Нужны Python, Git и Node.js.
 
 ## Авторы и лицензия
 
