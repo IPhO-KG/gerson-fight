@@ -2,8 +2,9 @@
 -- Опасен во время падения и удара, потом гаснет.
 local Clone, super = Class(Bullet)
 
-function Clone:init(x, floor_y)
-    super.init(self, x, floor_y - 320)
+-- start_y: откуда падает (по умолчанию высоко над ареной); half_width: половина ширины удара
+function Clone:init(x, floor_y, start_y, half_width)
+    super.init(self, x, start_y or (floor_y - 320))
     self:setSprite("bullets/gerson/clone_fall", 1 / 15, true)
     self:setScale(2)
     self:setOrigin(0.5, 1) -- низ спрайта = точка удара
@@ -13,7 +14,8 @@ function Clone:init(x, floor_y)
     self.fade = nil
 
     -- Бьёт нижняя часть: молот и тело
-    self.collider = Hitbox(self, 6, self.height - 40, self.width - 12, 40)
+    local hw = (half_width or 28) / 2 -- в локальных координатах (масштаб 2)
+    self.collider = Hitbox(self, self.width / 2 - hw, self.height - 40, hw * 2, 40)
     self.remove_offscreen = false
     self.destroy_on_hit = false
 end

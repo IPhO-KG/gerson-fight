@@ -14,6 +14,7 @@ function Incoming:init(side, speed, reverse)
 
     self.speed = speed or 4
     self.reverse = reverse
+    self.is_green = true -- снаряд зелёной фазы (убирается при ударе молота-таймера)
     self.turn_timer = nil
 
     -- Хитбокс у острия (спрайт нарисован остриём вниз)

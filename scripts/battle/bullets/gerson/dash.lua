@@ -2,13 +2,15 @@
 local Dash, super = Class(Bullet)
 
 -- (cx, cy) — центр полосы, angle — направление полосы, speed — пикс/кадр
-function Dash:init(cx, cy, angle, speed)
+-- texture/rotation: свой спрайт и его поворот (по умолчанию спрайт «молотом вниз»)
+function Dash:init(cx, cy, angle, speed, texture, rotation)
     self.cx, self.cy, self.angle = cx, cy, angle
     self.t = -240
-    super.init(self, cx + math.cos(angle) * self.t, cy + math.sin(angle) * self.t, "bullets/gerson/dash")
+    self.texture = texture or "bullets/gerson/dash"
+    super.init(self, cx + math.cos(angle) * self.t, cy + math.sin(angle) * self.t, self.texture)
     self:setScale(1.5)
     self.speed = speed or 28
-    self.rotation = angle - math.pi / 2 -- спрайт нарисован «молотом вниз»
+    self.rotation = rotation or (angle - math.pi / 2)
     self.collider = CircleCollider(self, self.width / 2, self.height / 2 + 10, 10)
     self.remove_offscreen = false
     self.destroy_on_hit = false
@@ -21,7 +23,7 @@ function Dash:update()
 
     -- Шлейф
     if self.t > -150 and self.t < 150 then
-        local ghost = Sprite("bullets/gerson/dash", self.x, self.y)
+        local ghost = Sprite(self.texture, self.x, self.y)
         ghost:setOrigin(0.5, 0.5)
         ghost.rotation = self.rotation
         ghost:setScale(1.5)

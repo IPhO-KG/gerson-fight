@@ -15,34 +15,46 @@ function Gerson:init()
     -- SPARE без ACT не даёт пощады: её надо заработать действиями
     self.spare_points = 0
 
-    -- Сложность растёт после каждого полного круга атак
+    -- Бой идёт по сценарию оригинала: 14 ходов подряд, потом финальная сцена
+    -- (encounters/gerson.lua). Если повторять круг, сложность растёт.
     self.difficulty = 1
     self.turn = 0
 
-    -- Сколько ходов надо продержаться, чтобы Герсон сдался сам
-    self.survive_turns = 14
-
-    -- Порядок атак (scripts/battle/waves/). shield_* = зелёная душа со щитом
+    -- Порядок атак (scripts/battle/waves/). arrows_*, shells_* и finale = зелёная душа
     self.wave_order = {
-        "shield_basic",
-        "shell_stars",
-        "hammer_rain",
-        "shield_reverse",
-        "clone_slam",
-        "dive_slam",
-        "shield_storm",
+        "arrows_1",        -- 1  стрелки с 4 сторон
+        "arrows_2",        -- 2  быстрее, «поезда»
+        "arrows_3",        -- 3  посреди хода восьмиугольник, диагонали
+        "arrows_timer",    -- 4  молот-таймер, удар, душа красная
+        "shell_pingpong",  -- 5  пинг-понг панцирем, звёздный фонтан
+        "hammer_fountain", -- 6  ромб, фонтан молотов, огромные молоты
+        "arrows_8dir",     -- 7  стрелки с 8 сторон
+        "shells_1",        -- 8  «поезда» и первые панцири
+        "shells_2",        -- 9  панцири и стрелки, восьмиугольник
+        "shells_timer",    -- 10 таймер, потом колонны, серпы, рывки
+        "clone_rows",      -- 11 длинная арена, ряды клонов
+        "hammer_fountain", -- 12 фонтан гуще
+        "shells_storm",    -- 13 панцири со всех сторон
+        "finale",          -- 14 таймер, полосы-рывки, кольцо клонов
     }
     self.waves = self.wave_order
 
-    -- Реплики перед атаками, по порядку
+    -- Реплики перед атаками, по порядку ходов
     self.dialogue_lines = {
-        "Arrows mean\nhammers, kid!\nBlock 'em!",
-        "Hoho! Let's see\nyou keep up with\nan old shell!",
-        "Watch the sky!\nIt's rainin'\nhammers!",
-        "Yellow ones\nare sneaky.\nJust like me!",
+        "Grab that axe,\nkid! Block\nwhat comes!",
+        "Faster now!\nKeep yer eyes\nopen!",
+        "Corners count\ntoo, y'know!",
+        "Hear that?\nThat's the\nbell tollin'!",
+        "Let's play a\nlittle game\nof catch!",
+        "Hammers! Lots\nof 'em! Hoho!",
+        "Eight ways in.\nOne way out!",
+        "Shells spin\nfunny. Watch\nthe curve!",
+        "Mixin' it up!",
+        "When the bell\ndrops, you\nmove!",
         "How many of me\ncan ya handle?",
-        "Stay off the\nlines, now!",
-        "Alright! All\ntogether now!",
+        "Once more,\nwith feelin'!",
+        "No breaks for\nthe young!",
+        "Alright, kid.\nShow me\neverything!",
     }
 
     self.check = "AT 9 DF 2\n* A legendary old hero.\n* Hits hard. Laughs harder."
@@ -63,7 +75,7 @@ function Gerson:init()
     self:registerActFor("susie", "Duel", "Mercy\n+35", nil, 40)
 end
 
--- Атаки по кругу, каждый круг быстрее
+-- Атаки по порядку; после 14-го хода encounter запускает финальную сцену
 function Gerson:selectWave()
     local count = #self.wave_order
     local index = (self.turn % count) + 1
@@ -81,14 +93,6 @@ function Gerson:getEnemyDialogue()
         return dialogue
     end
     return self.dialogue_lines[(self.turn % #self.dialogue_lines) + 1]
-end
-
--- Продержалась нужное число ходов: Герсон сдаётся и его можно пощадить
-function Gerson:onTurnStart()
-    if self.turn >= self.survive_turns and self.mercy < 100 then
-        self:addMercy(100 - self.mercy)
-        self.dialogue_override = "Hoho...\nAlright, kid.\nYou win this one."
-    end
 end
 
 function Gerson:onAct(battler, name)
