@@ -1,23 +1,23 @@
--- Снаряд для зелёной души: летит к душе с одной из 4 сторон.
--- Жёлтый (reverse = true) на полпути облетает душу и бьёт с противоположной стороны.
+-- Стрелка для зелёной души: летит к душе с одной из 4 сторон.
+-- Красная бьёт с той стороны, откуда летит. Жёлтая (reverse = true) у самой
+-- рамки облетает душу и бьёт с противоположной стороны.
 local Incoming, super = Class(Bullet)
 
 -- side: угол стороны, откуда летит (0 справа, pi/2 снизу, pi слева, -pi/2 сверху)
-function Incoming:init(side, speed, reverse, texture)
+function Incoming:init(side, speed, reverse)
     local soul = Game.battle.soul
     self.cx, self.cy = soul.x, soul.y
     self.angle = side
     self.dist = 230
     super.init(self, self.cx + math.cos(side) * self.dist, self.cy + math.sin(side) * self.dist,
-        texture or "bullets/gerson/hammerhead")
-    self:setScale(1)
+        reverse and "bullets/gerson/arrow_yellow" or "bullets/gerson/arrow_red")
 
     self.speed = speed or 4
     self.reverse = reverse
     self.turn_timer = nil
-    if reverse then self:setColor(1, 0.9, 0.2) end
 
-    self.collider = CircleCollider(self, self.width / 2, self.height / 2, 4)
+    -- Хитбокс у острия (спрайт нарисован остриём вниз)
+    self.collider = CircleCollider(self, self.width / 2, self.height - 3, 3)
     self.can_graze = false
     self.remove_offscreen = false
 
@@ -27,7 +27,8 @@ end
 function Incoming:updatePosition()
     self.x = self.cx + math.cos(self.angle) * self.dist
     self.y = self.cy + math.sin(self.angle) * self.dist
-    self.rotation = self.angle + math.pi -- головой к душе
+    -- Остриём к душе: направление полёта = angle + pi, спрайт смотрит вниз (pi/2)
+    self.rotation = self.angle + math.pi / 2
 end
 
 function Incoming:update()
@@ -51,8 +52,8 @@ function Incoming:update()
     end
     self:updatePosition()
 
-    -- Щит стоит на радиусе shield_radius: блокируем, если щит смотрит сюда
-    if not self.turn_timer and soul.blocks and self.dist <= soul.shield_radius + 6 then
+    -- Топор лежит на радиусе shield_radius: блокируем, если он смотрит сюда
+    if not self.turn_timer and soul.blocks and self.dist <= soul.shield_radius + 4 then
         if soul:blocks(self.angle) then
             soul:onBlock()
             self:remove()

@@ -1,4 +1,5 @@
--- Зелёная душа: стоит на месте, стрелками поворачиваешь щит на 4 стороны.
+-- Зелёная душа: стоит на месте в квадратной рамке, стрелками поворачиваешь
+-- топор Сьюзи на 4 стороны. Топор лежит вдоль стороны рамки и отбивает стрелки.
 -- Снаряды из waves/shield_*.lua проверяют щит через GreenSoul:blocks().
 local GreenSoul, super = Class(Soul)
 
@@ -17,7 +18,8 @@ function GreenSoul:init(x, y)
     self.shield_dir = DIRECTIONS[1].angle
     self.shield_angle = self.shield_dir
     self.shield_key = DIRECTIONS[1].key
-    self.shield_radius = 22
+    self.box_half = 26      -- половина стороны квадратной рамки
+    self.shield_radius = 30 -- на этом расстоянии от души лежит топор
     self.shield_flash = 0
 end
 
@@ -62,28 +64,32 @@ function GreenSoul:update()
     self.shield_flash = math.max(0, self.shield_flash - DT * 4)
 end
 
-function GreenSoul:draw()
-    -- Восьмиугольник вокруг души
-    local r = self.shield_radius + 2
-    local points = {}
-    for i = 0, 7 do
-        local a = math.pi / 8 + i * math.pi / 4
-        table.insert(points, math.cos(a) * r)
-        table.insert(points, math.sin(a) * r)
-    end
-    love.graphics.setLineWidth(1)
-    Draw.setColor(0, 0.55, 0, self.alpha)
-    love.graphics.polygon("line", points)
+-- Топор в локальных координатах «щит смотрит вверх»: рукоять вдоль верхней
+-- стороны рамки, лезвие на левом конце, остриём наружу
+local HANDLE = {-26, -30, 54, 3}
+local BLADE = {-34, -30, -24, -38, -15, -35, -13, -28, -18, -26, -30, -27}
+local BLADE_EDGE = {-34, -30, -24, -38, -15, -35}
 
-    -- Щит
-    local a = self.shield_angle
-    local cx, cy = math.cos(a) * self.shield_radius, math.sin(a) * self.shield_radius
-    local px, py = -math.sin(a) * 13, math.cos(a) * 13
-    local f = self.shield_flash
-    love.graphics.setLineWidth(3)
-    Draw.setColor(0.4 + 0.6 * f, 1, 1, self.alpha)
-    love.graphics.line(cx - px, cy - py, cx + px, cy + py)
+function GreenSoul:draw()
+    -- Квадратная рамка вокруг души
+    local h = self.box_half
     love.graphics.setLineWidth(1)
+    Draw.setColor(0, 0.5, 0, self.alpha)
+    love.graphics.rectangle("line", -h, -h, h * 2, h * 2)
+
+    -- Топор Сьюзи, повёрнутый в сторону щита
+    local f = self.shield_flash
+    love.graphics.push()
+    love.graphics.rotate(self.shield_angle + math.pi / 2)
+    Draw.setColor(0.55 + 0.45 * f, 0.15 + 0.85 * f, 0.45 + 0.55 * f, self.alpha)
+    love.graphics.rectangle("fill", HANDLE[1], HANDLE[2], HANDLE[3], HANDLE[4])
+    Draw.setColor(0.35 + 0.65 * f, 0.88 + 0.12 * f, 0.78 + 0.22 * f, self.alpha)
+    love.graphics.polygon("fill", BLADE)
+    Draw.setColor(0.85 + 0.15 * f, 1, 0.97, self.alpha)
+    love.graphics.setLineWidth(2)
+    love.graphics.line(BLADE_EDGE)
+    love.graphics.setLineWidth(1)
+    love.graphics.pop()
     Draw.setColor(1, 1, 1, 1)
 
     super.draw(self)

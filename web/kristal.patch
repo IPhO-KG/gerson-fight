@@ -326,13 +326,14 @@ diff --git a/src/kristal.lua b/src/kristal.lua
 index 96cdb29..3450041 100644
 --- a/src/kristal.lua
 +++ b/src/kristal.lua
-@@ -120,6 +120,9 @@ function love.load(args)
+@@ -120,6 +120,10 @@ function love.load(args)
  
      -- load the settings.json
      Kristal.Config = Kristal.loadConfig()
 +    Kristal.Config.skipIntro = true
 +    Kristal.Config.autoWindowScale = false
-+    Kristal.Config.fps = 0
++    Kristal.Config.fps = 30
++    Kristal.Config.frameSkip = true
  
      -- load the keybinds
      Input.loadBinds()
