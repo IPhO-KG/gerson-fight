@@ -16,7 +16,7 @@
 
 1. Скачайте [Kristal Nightly](https://kristal.cc/wiki/downloading#nightly-releases). Сборка проверена на Kristal v0.11.0-dev (`6a976a96060e`). Для запуска версии `.love` понадобится [LÖVE](https://love2d.org/).
 2. Запустите Kristal и откройте папку проектов через главное меню.
-3. Скачайте [Gerson-Simulation-v1.5.1.zip](https://npho.edu.kg/gerson-simulation/Gerson-Simulation-v1.5.1.zip) и положите архив в папку проектов. При установке из исходников положите туда папку с `mod.json`.
+3. Скачайте [Gerson-Simulation-v1.6.0.zip](https://npho.edu.kg/gerson-simulation/Gerson-Simulation-v1.6.0.zip) и положите архив в папку проектов. При установке из исходников положите туда папку с `mod.json`.
 4. Обновите список проектов или перезапустите Kristal, затем выберите **Gerson Simulation**.
 
 **Управление.** WASD или стрелки перемещают душу и поворачивают топор-щит. **Z** подтверждает выбор, **X** отменяет.

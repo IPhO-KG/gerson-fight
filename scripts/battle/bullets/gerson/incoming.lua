@@ -11,6 +11,7 @@ function Incoming:init(side, speed, reverse)
     self.dist = 230
     super.init(self, self.cx + math.cos(side) * self.dist, self.cy + math.sin(side) * self.dist,
         reverse and "bullets/gerson/arrow_yellow" or "bullets/gerson/arrow_red")
+    self:setScale(1) -- в оригинале стрелка 10x18 игровых пикселей с обводкой в 1 пиксель
 
     self.speed = speed or 4
     self.reverse = reverse
@@ -54,7 +55,7 @@ function Incoming:update()
     self:updatePosition()
 
     -- Топор лежит на радиусе shield_radius: блокируем, если он смотрит сюда
-    if not self.turn_timer and soul.blocks and self.dist <= soul.shield_radius + 4 then
+    if not self.turn_timer and soul.blocks and self.dist <= soul.shield_radius + 9 then -- остриё (центр + 9) касается топора
         if soul:blocks(self.angle) then
             soul:onBlock()
             self:remove()

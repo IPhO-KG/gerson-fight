@@ -56,21 +56,52 @@ function spell:onCast(user, target)
         Assets.playSound("scytheburst", 0.8)
     end
 
+    -- Окно отбивания: луч ближе этого расстояния до Сьюзи (пикселей)
+    local PARRY_WINDOW = 120
+
     Game.battle.timer:script(function(wait)
         wait(15 / 30)
         if bg then bg:setDim(1) end
+        local failed = false
         for _ = 1, exchanges do
-            for leg = 1, 2 do
-                local done = false
-                Assets.playSound("rudebuster_swing", 0.8)
-                if leg == 1 then
-                    beam(false, ux, uy, gx, gy, function() gersonHits() done = true end)
-                else
-                    beam(false, gx, gy, ux, uy, function() susieHits() done = true end)
+            -- Сьюзи -> Герсон: он отбивает
+            local done = false
+            Assets.playSound("rudebuster_swing", 0.8)
+            beam(false, ux, uy, gx, gy, function() gersonHits() done = true end)
+            while not done do wait() end
+            wait(0.12)
+
+            -- Герсон -> Сьюзи: X или Enter в момент подлёта, иначе урон
+            done = false
+            local pressed, in_time = false, false
+            Assets.playSound("rudebuster_swing", 0.8)
+            local b = beam(false, gx, gy, ux, uy, function() done = true end)
+            while not done do
+                if not pressed and (Input.pressed("confirm") or Input.pressed("cancel")) then
+                    pressed = true
+                    in_time = MathUtils.dist(b.x, b.y, ux, uy) <= PARRY_WINDOW
                 end
-                while not done do wait() end
-                wait(0.12)
+                wait()
             end
+            if in_time then
+                susieHits()
+                wait(0.12)
+            else
+                failed = true
+                break
+            end
+        end
+
+        if failed then
+            -- Не отбила: луч попадает в Сьюзи, Герсон довольно встаёт обратно
+            Assets.playSound("scytheburst", 1)
+            Game.battle:hurt(60, true, user)
+            target:setAnimation("idle")
+            if bg then bg:setDim(0) end
+            wait(0.8)
+            user:setAnimation("battle/idle")
+            Game.battle:finishAction()
+            return
         end
 
         -- Последний луч: Герсон уходит вихрем, луч пролетает мимо

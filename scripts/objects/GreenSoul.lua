@@ -12,15 +12,15 @@ local DIRECTIONS = {
 }
 
 function GreenSoul:init(x, y)
-    super.init(self, x, y, {0, 1, 0})
+    super.init(self, x, y, {0.31, 0.67, 0.21}) -- цвет сердца как в оригинале
 
     self.allow_focus = false
 
     self.shield_dir = DIRECTIONS[1].angle
     self.shield_angle = self.shield_dir
     self.shield_key = DIRECTIONS[1].key
-    self.box_half = 26      -- половина стороны квадратной рамки
-    self.shield_radius = 30 -- на этом расстоянии от души лежит топор
+    self.box_half = 29      -- половина стороны рамки (в оригинале 58 пикселей)
+    self.shield_radius = 32 -- рукоять топора лежит вплотную над рамкой
     self.shield_flash = 0
     self.octagon = false
 end
@@ -75,6 +75,18 @@ end
 function GreenSoul:onBlock()
     self.shield_flash = 1
     Assets.stopAndPlaySound("bell_bounce_short", 0.6)
+    -- В оригинале (7.6-7.8 с) при отбитии от лезвия вверх-в-сторону разлетаются
+    -- 3 маленькие искры: жёлтая крестом и две серые точки.
+    self.sparks = self.sparks or {}
+    local side = 2 * self.box_half
+    for i = 1, 3 do
+        table.insert(self.sparks, {
+            x = -side / 2 + 8 + (i - 1) * 6, y = -self.box_half - 6,
+            vx = -0.6 + (i - 1) * 0.5 + MathUtils.random(-0.2, 0.2),
+            vy = -1.2 - MathUtils.random(0, 0.6),
+            life = 0.4, yellow = (i == 1), angle = self.shield_angle,
+        })
+    end
 end
 
 function GreenSoul:update()
@@ -83,26 +95,29 @@ function GreenSoul:update()
     local diff = (self.shield_dir - self.shield_angle + math.pi) % (math.pi * 2) - math.pi
     self.shield_angle = self.shield_angle + diff * (1 - 0.4 ^ DTMULT)
     self.shield_flash = math.max(0, self.shield_flash - DT * 4)
-end
-
--- Топор в локальных координатах «щит смотрит вверх»: рукоять вдоль верхней
--- стороны рамки, лезвие на левом конце, остриём наружу. Координаты лезвия даны
--- для рукояти длиной 2 * 26; в восьмиугольнике рукоять короче, лезвие сдвигается.
-local BLADE = {-34, -30, -24, -38, -15, -35, -13, -28, -18, -26, -30, -27}
-local BLADE_EDGE = {-34, -30, -24, -38, -15, -35}
-
-local function shifted(points, dx)
-    local out = {}
-    for i = 1, #points, 2 do
-        out[i], out[i + 1] = points[i] + dx, points[i + 1]
+    if self.sparks then
+        for i = #self.sparks, 1, -1 do
+            local p = self.sparks[i]
+            p.x, p.y = p.x + p.vx * DTMULT, p.y + p.vy * DTMULT
+            p.life = p.life - DT
+            if p.life <= 0 then table.remove(self.sparks, i) end
+        end
     end
-    return out
 end
+
+-- Топор снят по пикселям оригинала, в локальных координатах «щит смотрит вверх».
+-- Рукоять (3 пикселя) лежит вплотную над верхней стороной рамки, лезвие свисает
+-- от её левого конца вниз и влево, на 4 пикселя за край рамки.
+-- Строки лезвия: {y, x_от, x_до} относительно левого края рамки (x = 0) и её верха (y = 0).
+local BLADE_ROWS = {
+    {0, 3, 15}, {1, 3, 15}, {2, 2, 16}, {3, 2, 16}, {4, 1, 18},
+    {5, 0, 18}, {6, 0, 16}, {7, -4, 14}, {8, -4, 11}, {9, 1, 7},
+}
 
 function GreenSoul:draw()
     local h = self.box_half
     love.graphics.setLineWidth(1)
-    Draw.setColor(0, 0.5, 0, self.alpha)
+    Draw.setColor(0.18, 0.42, 0.16, self.alpha)
     if self.octagon then
         -- Восьмиугольник с тем же расстоянием до сторон, что у квадрата
         local r = h / math.cos(math.pi / 8)
@@ -117,21 +132,34 @@ function GreenSoul:draw()
         love.graphics.rectangle("line", -h, -h, h * 2, h * 2)
     end
 
-    -- Топор Сьюзи, повёрнутый в сторону щита
-    local half = self.octagon and 16 or 26
-    local dx = 26 - half
+    -- Топор Сьюзи, повёрнутый в сторону щита. В восьмиугольнике сторона короче.
+    local side = self.octagon and (2 * h * math.tan(math.pi / 8)) or (2 * h)
+    local left = -side / 2
     local f = self.shield_flash
     love.graphics.push()
     love.graphics.rotate(self.shield_angle + math.pi / 2)
-    Draw.setColor(0.55 + 0.45 * f, 0.15 + 0.85 * f, 0.45 + 0.55 * f, self.alpha)
-    love.graphics.rectangle("fill", -half, -30, half * 2 + 2, 3)
-    Draw.setColor(0.35 + 0.65 * f, 0.88 + 0.12 * f, 0.78 + 0.22 * f, self.alpha)
-    love.graphics.polygon("fill", shifted(BLADE, dx))
-    Draw.setColor(0.85 + 0.15 * f, 1, 0.97, self.alpha)
-    love.graphics.setLineWidth(2)
-    love.graphics.line(shifted(BLADE_EDGE, dx))
-    love.graphics.setLineWidth(1)
+    Draw.setColor(0.45 + 0.55 * f, 0.11 + 0.89 * f, 0.34 + 0.66 * f, self.alpha)
+    love.graphics.rectangle("fill", left + 3, -h - 3, side - 2, 3)
+    Draw.setColor(0.47 + 0.53 * f, 0.88 + 0.12 * f, 0.76 + 0.24 * f, self.alpha)
+    for _, row in ipairs(BLADE_ROWS) do
+        love.graphics.rectangle("fill", left + row[2], -h + row[1], row[3] - row[2] + 1, 1)
+    end
     love.graphics.pop()
+
+    for _, p in ipairs(self.sparks or {}) do
+        love.graphics.push()
+        love.graphics.rotate(p.angle + math.pi / 2)
+        local a = self.alpha * math.min(1, p.life / 0.2)
+        if p.yellow then
+            Draw.setColor(1, 0.9, 0.2, a)
+            love.graphics.rectangle("fill", p.x - 1, p.y - 3, 2, 6)
+            love.graphics.rectangle("fill", p.x - 3, p.y - 1, 6, 2)
+        else
+            Draw.setColor(0.75, 0.75, 0.75, a)
+            love.graphics.rectangle("fill", p.x - 1, p.y - 1, 2, 2)
+        end
+        love.graphics.pop()
+    end
     Draw.setColor(1, 1, 1, 1)
 
     super.draw(self)

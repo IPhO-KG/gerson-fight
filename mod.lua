@@ -45,6 +45,33 @@ function Mod:init()
         return result
     end)
 
+    -- Еда: Герсон отбирает её у Сьюзи. Предмет уже списан при выборе, лечения нет.
+    Utils.hook(Battle, "processAction", function(original, battle, action)
+        local item = action.data
+        local gerson = battle.enemies[1]
+        if action.action == "ITEM" and item and isClass(item) and item:includes(HealItem) and gerson then
+            local susie = battle.party[1]
+            local hx, hy = gerson.x, gerson.y
+            battle:battleText("* Gerson snatched the " .. item:getName() .. "!")
+            gerson:setAnimation("dash")
+            Assets.playSound("jump", 0.7)
+            battle.timer:script(function(wait)
+                battle.timer:tween(0.2, gerson, {x = susie.x + 70, y = susie.y}, "out-quad")
+                wait(0.25)
+                susie:shake(4)
+                Assets.playSound("swallow", 0.9)
+                wait(0.15)
+                battle.timer:tween(0.25, gerson, {x = hx, y = hy}, "in-quad")
+                wait(0.3)
+                gerson:setAnimation("idle")
+                wait(0.5)
+                battle:finishAction(action)
+            end)
+            return false
+        end
+        return original(battle, action)
+    end)
+
     -- Считаем попадания. PRACTICE: умереть нельзя. HITLESS: первое попадание
     -- заканчивает попытку. ENDLESS / SINGLE: попытка кончается, когда HP на нуле.
     Utils.hook(Battle, "hurt", function(original, battle, ...)
