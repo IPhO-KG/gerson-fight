@@ -25,7 +25,7 @@ end
 function GersonBackground:update()
     super.update(self)
     local gerson = Game.battle and Game.battle.enemies[1]
-    local turn = MathUtils.clamp(gerson and gerson.turn or 1, 1, #TURN_PALETTE)
+    local turn = MathUtils.clamp(self.next_turn or (gerson and gerson.turn) or 1, 1, #TURN_PALETTE)
     local wanted = TURN_PALETTE[turn]
     if wanted ~= self.current then
         self.previous, self.current, self.fade = self.current, wanted, 0

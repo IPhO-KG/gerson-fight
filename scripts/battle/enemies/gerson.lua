@@ -6,6 +6,7 @@ function Gerson:init()
     -- Так он подписан в меню выбора цели в оригинале
     self.name = "Hammer of Justice"
     self:setActor("gerson")
+    self.dance_time = 0
 
     self.max_health = 2400
     self.health = 2400
@@ -108,33 +109,47 @@ function Gerson:getHealthDisplay()
 end
 
 function Gerson:hurt(amount, battler, on_defeat, color, show_status, attacked)
-    return super.hurt(self, 0, battler, on_defeat, color, show_status, attacked)
+    if show_status ~= false then
+        self:statusMessage("msg", "miss", color or (battler and {battler.chara:getDamageColor()}), false, 14)
+    end
+    return super.hurt(self, 0, battler, on_defeat, color, false, attacked)
 end
 
--- Уворот: подпрыгивает вверх-назад в позу спиной, вокруг вспыхивают звёздочки
-function Gerson:onDodge(battler, attacked)
-    if self.dodging then return end
-    self.dodging = true
-    local x, y = self.x, self.y
+function Gerson:onDodge()
+    if self.sprite.anim == "dodge" then return end
+    self.evade_time = 0
     self:setAnimation("dodge")
     Assets.playSound("jump", 0.6)
-    Game.battle.timer:tween(0.15, self, {x = x + 16, y = y - 22}, "out-quad")
-    for i = 1, 5 do
-        local star = Sprite(i % 2 == 0 and "bullets/gerson/star" or "bullets/gerson/star_small",
-            x + 10 + MathUtils.random(-20, 30), y - 70 + MathUtils.random(-25, 15))
+    -- Three small sparks trace the arc above the scarf.
+    for i = 1, 3 do
+        local star = Sprite("effects/criticalswing/sparkle", 47 + 10 * i, -39 + i * i * 2)
         star:setOrigin(0.5, 0.5)
-        star:setColor(1, 0.9, 0.2)
-        star.layer = BATTLE_LAYERS["above_battlers"]
-        Game.battle:addChild(star)
-        star.physics.speed_y = -1
-        star:fadeOutAndRemove(0.6 + i * 0.05)
+        star:play(0.09 + i * 0.01, true)
+        star:setColor(1, 0.95, 0.28)
+        star.layer = 2
+        self:addChild(star)
+        star:fadeOutAndRemove(0.72 + 0.12 * i)
     end
-    Game.battle.timer:after(0.7, function()
-        Game.battle.timer:tween(0.15, self, {x = x, y = y}, "in-quad", function()
-            self:setAnimation("idle")
-            self.dodging = false
-        end)
-    end)
+end
+
+function Gerson:update()
+    super.update(self)
+    self.dance_time = self.dance_time + DT
+    local sprite = self.sprite
+    if sprite.anim == "dodge" then
+        self.evade_time = self.evade_time + DT
+        local t = self.evade_time
+        local slide = math.min(1, t / 0.10, math.max(0, (1.20 - t) / 0.09))
+        sprite:setPosition(20 * slide, 3 * slide)
+        if t < 1.20 then return end
+        self:setAnimation("idle")
+    end
+    if sprite.anim == "idle" then
+        local t = self.dance_time * 2 * math.pi
+        sprite:setPosition(5 * math.sin(t / 3.05), -1.7 * math.sin(t / 0.70))
+    else
+        sprite:setPosition(0, 0)
+    end
 end
 
 return Gerson

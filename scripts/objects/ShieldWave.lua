@@ -328,6 +328,7 @@ function ShieldWave:onStart()
         end)
         self.timer:after(slam_at, function() self:slam() end)
         if self.hide_at then
+            self.timer:after(self.time - 0.32, function() self:reappear() end)
             self.timer:after(self.lead + intro + self.hide_at, function()
                 if not self.gerson_hidden then
                     Assets.playSound("jump", 0.5)
@@ -401,6 +402,14 @@ function ShieldWave:column(x0, x1, warn)
         local hw = (x1 - x0) / 2 / 1.5
         dive.collider = Hitbox(dive, dive.width / 2 - hw, 0, hw * 2, dive.height)
     end)
+end
+
+function ShieldWave:reappear()
+    local gerson = self:getAttackers()[1]
+    if self.gerson_hidden and gerson then
+        gerson:setAnimation("spin")
+        self.timer:tween(0.22, gerson, {alpha = 1}, "out-quad")
+    end
 end
 
 function ShieldWave:onEnd()

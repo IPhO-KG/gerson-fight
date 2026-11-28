@@ -67,6 +67,8 @@ function GersonEncounter:onTurnStart()
         return
     end
 
+    if self.bg and gerson then self.bg.next_turn = gerson.turn + 1 end
+
     if self.finale_started or not gerson or (gerson.turn or 0) < #gerson.wave_order then return end
     self.finale_started = true
     -- Движок после onTurnStart сам ставит ход игрока, поэтому сцену запускаем кадром позже

@@ -16,17 +16,18 @@ function actor:init()
 
     -- Кадры вырезаны из спрайт-листа (номера ячеек в README)
     self.animations = {
-        ["idle"]      = {"idle", 0.15, true},
+        ["idle"]      = {"idle", 1 / 6, true, frames = {1, 2, 3, 4, 5}},
         ["hurt"]      = {"hurt", 1, true},
         ["spin"]      = {"spin", 1 / 20, true},       -- вихрь-телепорт
         ["hammer_up"] = {"hammer_up", 1 / 12, true},  -- держит молот над головой (таймер)
         ["bat"]       = {"bat", 1 / 20, false},       -- отбивает панцирь
+        ["juggle"]    = {"juggle", 1 / 15, true, frames = {1, 1, 1, 2, 3}},
         ["jump"]      = {"jump", 1 / 12, false},
         ["throw"]     = {"throw", 1 / 24, false},     -- один замах и бросок
         ["dash"]      = {"dash", 1 / 15, true},
         ["land"]      = {"land", 1 / 12, false},
         ["swing"]     = {"swing", 1 / 10, false},
-        ["dodge"]     = {"dodge", 1, true},          -- уворот от удара Сьюзи
+        ["dodge"]     = {"evade", 1 / 24, false},          -- уворот от удара Сьюзи
     }
 
     -- Смещения: ноги на одном уровне с idle (68x50), по центру
@@ -36,12 +37,13 @@ function actor:init()
         ["spin"]      = {-8, -10},
         ["hammer_up"] = {-5, -11},
         ["bat"]       = {-14, -20},
+        ["juggle"]    = {4, -6},
         ["jump"]      = {-11, -26},
         ["throw"]     = {-8, -25},
         ["dash"]      = {-19, 0},
         ["land"]      = {-6, -22},
         ["swing"]     = {-13, -44},
-        ["dodge"]     = {14, -3},
+        ["evade"]     = {9, -54},
     }
 end
 
