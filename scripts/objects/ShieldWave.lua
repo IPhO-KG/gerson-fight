@@ -331,6 +331,10 @@ function ShieldWave:onStart()
         if gerson and spec.from == "top" then
             -- Ход 4: Герсон держит молот поднятым с 0.78 до 2.3 с (48.65-50.15 с)
             gerson:setAnimation("hammer_up")
+            -- смех Герсона: в записи 1080p ровно через 1.17 с после появления рамки (187.90 -> 189.07)
+            self.timer:after(math.max(0, self.lead + intro + 1.17), function()
+                Assets.playSound("gerson_laugh")
+            end)
             self.timer:after(self.lead + intro + 2.3, function()
                 if gerson.sprite.anim == "hammer_up" then gerson:setAnimation("idle") end
             end)
