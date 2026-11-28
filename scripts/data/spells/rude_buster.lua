@@ -93,6 +93,7 @@ function spell:onCast(user, target)
         end
 
         if failed then
+            GersonStars.add(6) -- Wiki: неудачный отбив всё равно даёт 6 звёзд
             -- Не отбила: луч попадает в Сьюзи, Герсон довольно встаёт обратно
             Assets.playSound("scytheburst", 1)
             Game.battle:hurt(Mod.gersonDamage(user.chara:getHealth()), false, user) -- та же формула, что у атак
@@ -104,20 +105,22 @@ function spell:onCast(user, target)
             return
         end
 
-        -- Последний луч: Герсон уходит вихрем, луч пролетает мимо
+        -- Последний луч (запись 6468f8fe, 5.4-6.9 с): луч врезается в Герсона, он крутится
+        -- вихрем (5.7-5.9), потом жонглирует молотом, а над головой по одной зажигаются
+        -- звёзды впечатления (6.4, 6.5, 6.6...). Надписи MISS нет.
         local done = false
         Assets.playSound("rudebuster_swing", 0.8)
         beam(false, ux, uy, gx, gy, function() done = true end)
-        wait(0.15)
-        target:setAnimation("spin")
-        Game.battle.timer:tween(0.2, target, {alpha = 0.3, y = home_y - 30})
         while not done do wait() end
-        target:statusMessage("msg", "miss")
+        target:setAnimation("spin")
+        Assets.playSound("rudebuster_hit", 0.8)
         if bg then bg:setDim(0) end
-        Game.battle.timer:tween(0.2, target, {alpha = 1, x = home_x, y = home_y})
-        wait(0.25)
-        target:onDodge(user, true)
-        wait(0.9)
+        wait(0.3)
+        target:setAnimation("juggle")
+        wait(0.3)
+        GersonStars.add(8, {stagger = 0.1, hold = 0.6}) -- над головой по одной каждые 0.1 с (6.4, 6.5, 6.6...)
+        wait(1.0)
+        target:setAnimation("idle")
         user:setAnimation("battle/idle")
         Game.battle:finishAction()
     end)

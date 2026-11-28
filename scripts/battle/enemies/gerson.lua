@@ -86,7 +86,18 @@ function Gerson:selectWave()
         self.selected_wave = "arrows_intro"
         return self.selected_wave
     end
+    -- Wiki: атака 2 = повтор атаки 1, только если в атаке 1 был урон
+    if not Mod.run and self.tutorial_hit and not self.tutorial_repeated then
+        self.tutorial_repeated = true
+        self.selected_wave = "arrows_intro"
+        return self.selected_wave
+    end
     local count = #self.wave_order
+    -- Wiki: финальная атака (последняя в списке) приходит раньше, как только набрано
+    -- 84 звезды впечатления; без них атаки идут строго по порядку.
+    if not Mod.run and (self.stars or 0) >= 84 and self.turn < count - 1 then
+        self.turn = count - 1
+    end
     local index = (self.turn % count) + 1
     self.difficulty = 1 + math.floor(self.turn / count) * 0.25
     self.turn = self.turn + 1
@@ -123,16 +134,7 @@ function Gerson:onDodge()
     self.evade_time = 0
     self:setAnimation("dodge")
     Assets.playSound("jump", 0.6)
-    -- Three small sparks trace the arc above the scarf.
-    for i = 1, 3 do
-        local star = Sprite("effects/criticalswing/sparkle", 47 + 10 * i, -39 + i * i * 2)
-        star:setOrigin(0.5, 0.5)
-        star:play(0.09 + i * 0.01, true)
-        star:setColor(1, 0.95, 0.28)
-        star.layer = 2
-        self:addChild(star)
-        star:fadeOutAndRemove(0.72 + 0.12 * i)
-    end
+    -- Звёзды над поднятой рукой рисует GersonStars (FIGHT даёт +4 звезды впечатления)
 end
 
 function Gerson:update()

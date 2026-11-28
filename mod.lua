@@ -59,7 +59,12 @@ function Mod:init()
     Utils.hook(Battle, "processAction", function(original, battle, action)
         local item = action.data
         local gerson = battle.enemies[1]
-        if action.action == "ITEM" and item and isClass(item) and item:includes(HealItem) and gerson then
+        -- OKHeal: +9 звёзд впечатления (Wiki)
+        if action.action == "SPELL" and item and item.id == "ok_heal" and gerson then
+            GersonStars.add(9)
+        end
+        -- Wiki: Герсон забирает ЛЮБОЙ предмет, который пытается использовать Сьюзи
+        if action.action == "ITEM" and item and isClass(item) and gerson then
             local susie = battle.party[1]
             local hx, hy = gerson.x, gerson.y
             battle:battleText("* Gerson snatched the " .. item:getName() .. "!")
@@ -94,10 +99,22 @@ function Mod:init()
         return math.max(5, original(battler, amount))
     end)
 
+    -- FIGHT по Герсону: всегда 24% TP (Wiki) и +4 звезды впечатления
+    Utils.hook(EnemyBattler, "getAttackTension", function(original, enemy, points)
+        if enemy.id == "gerson" or enemy.actor and enemy.actor.id == "gerson" then
+            -- 4 звезды к поднятой руке в стойке на руке (запись 77539dab, 30.70-31.60 с)
+            GersonStars.add(4, {spots = GersonStars.DODGE_SPOTS, delay = 0.1})
+            return 24
+        end
+        return original(enemy, points)
+    end)
+
     -- Считаем попадания. PRACTICE: умереть нельзя. HITLESS: первое попадание
     -- заканчивает попытку. ENDLESS / SINGLE: попытка кончается, когда HP на нуле.
     Utils.hook(Battle, "hurt", function(original, battle, ...)
         local result = original(battle, ...)
+        local gerson = battle.enemies[1]
+        if gerson and gerson.selected_wave == "arrows_intro" then gerson.tutorial_hit = true end
         local run = Mod.run
         if run then
             run.hits = run.hits + 1
