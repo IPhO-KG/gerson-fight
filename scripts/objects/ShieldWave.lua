@@ -157,6 +157,12 @@ function ShieldWave:spawnDistance(dir)
     return (dir % 4 == 0) and 320 or 240
 end
 
+-- Панцирь с поворотом на 90° против часовой после каждого блока (атака 15).
+-- hits: { {t, dir}, ... } — все удары по порядку (время от начала атаки, сторона).
+function ShieldWave:cyan(flight, hits)
+    table.insert(self.events, {t = hits[1][1], kind = "cyan", dir = hits[1][2], flight = flight, hits = hits})
+end
+
 function ShieldWave:shell(t, dir, sweep, speed)
     table.insert(self.events, {t = t, kind = "shell", dir = dir, sweep = sweep or 0, speed = speed or 3.2})
 end
@@ -207,6 +213,13 @@ function ShieldWave:fire(event)
     local angle = dirAngle(event.dir)
     if event.kind == "arrow" then
         self:spawnBullet("gerson/incoming", angle, event.flight_left, event.start)
+    elseif event.kind == "cyan" then
+        local diff = self:getDifficulty()
+        local rest = {}
+        for i = 2, #event.hits do
+            table.insert(rest, {(event.hits[i][1] - event.hits[i - 1][1]) / diff, dirAngle(event.hits[i][2])})
+        end
+        self:spawnBullet("gerson/cyanshell", angle, event.flight_left, event.start, rest)
     elseif event.kind == "shellB" then
         self:spawnBullet("gerson/greenshell", angle, nil, 0,
             {flight = event.flight_left, start = event.start, back = event.back, apex = event.apex})
@@ -277,7 +290,7 @@ function ShieldWave:onStart()
         event.speed = speed
         local travel
         local arrive = self.lead + intro + event.t / diff
-        if event.kind == "arrow" or event.kind == "shellB" then
+        if event.kind == "arrow" or event.kind == "shellB" or event.kind == "cyan" then
             local full = self:spawnDistance(event.dir)
             local hit = event.kind == "arrow" and 50 or 45
             travel = event.flight and (event.flight / diff) or ((full - hit) / (speed * 30))
