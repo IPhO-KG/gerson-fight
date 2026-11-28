@@ -1,7 +1,12 @@
 -- Gerson juggles small hammers through his jumps, then drops the heavy ones.
 local HammerFountain, super = Class(Wave)
 
-local GRAVITY = 0.30
+-- Запись 1080p (229.07 с): связка молотков вылетает из руки (~440,113) вверх-влево,
+-- 1.73->2.07 с: x 433->380, y 113->40 (vx ~-5 px/кадр, vy0 ~-11, g ~0.6-0.75), вершина у верха
+-- экрана, потом молотки сыплются на ромб. У каждого своя скорость - выходит веер, а не линия.
+-- Размер: до ~8 с мелкие (~18 px), с ~8.4 с крупнее (~26 px), в конце огромные.
+local GRAVITY = 0.62
+local BIG_FROM = 7.9 -- с этого времени волны молотки крупные (8.4 с записи минус сдвиг старта волны)
 -- Landing points relative to the idle position. Gerson throws even in mid-air.
 local HOPS = {
     {t = 0.65, time = 0.58, x = -76, y = 0, height = 34},
@@ -23,12 +28,17 @@ end
 function HammerFountain:releaseVolley(gerson, lane, count, cx, cy)
     local x, y = gerson.sprite:getRelativePos(22, 12, Game.battle)
     Assets.playSound("heavyswing", 0.24)
+    local big = self.timer and (self.time_elapsed or 0) >= BIG_FROM
     for i = 1, count do
-        local spread = (i - 1) / (count - 1)
-        local flight = 42 + 13 * spread
-        local vx = (cx + lane + 86 * (spread - 0.5) - x) / flight
-        local vy = (cy + 10 - y) / flight - 0.5 * GRAVITY * flight
-        self:spawnBullet("gerson/minihammer", x, y, vx, vy, GRAVITY)
+        -- своя точка падения по всей ширине ромба и своё время полёта
+        local flight = MathUtils.random(38, 52)
+        local tx = cx + lane * 0.5 + MathUtils.random(-100, 100)
+        local ty = cy + 115
+        local vx = (tx - x) / flight
+        local vy = (ty - y) / flight - 0.5 * GRAVITY * flight
+        local h = self:spawnBullet("gerson/minihammer", x + MathUtils.random(-6, 6), y + MathUtils.random(-6, 6), vx, vy, GRAVITY)
+        h:setScale(big and 1.45 or 1)
+        h.collider.radius = big and 9 or 6
     end
 end
 
@@ -41,6 +51,11 @@ function HammerFountain:hop(gerson, hop)
         gerson.x = from_x + (x - from_x) * p
         gerson.y = from_y + (y - from_y) * p - 4 * hop.height * p * (1 - p)
     end, function() gerson:setPosition(x, y) end)
+end
+
+function HammerFountain:update()
+    self.time_elapsed = (self.time_elapsed or 0) + DT
+    super.update(self)
 end
 
 function HammerFountain:onStart()
@@ -56,7 +71,7 @@ function HammerFountain:onStart()
     -- Each short swing sends a cluster up and left. Keep the tossing pose
     -- throughout the jumps so the hammers emerge from his moving hand.
     local later = (gerson.turn or 0) > 8
-    local count = math.min(5, math.floor((later and 4 or 3) * (gerson.difficulty or 1)))
+    local count = math.min(6, math.floor((later and 5 or 4) * (gerson.difficulty or 1))) -- в оригинале связка ~4-5 молотков
     self.timer:after(1.23, function() gerson:setAnimation("juggle") end)
     for _, hop in ipairs(HOPS) do
         self.timer:after(hop.t, function() self:hop(gerson, hop) end)

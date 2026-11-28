@@ -4,7 +4,7 @@
 -- скоростью и отскакивает от верхней (y 172) и нижней (y 297) стенки рамки, если до неё
 -- долетает. Наклоны до и после отскока зеркальны (2.35-3.45 с: -0.59 / +0.67, точка 365,172).
 -- Каждые ~4 кадра за панцирем остаётся звезда (шаг ~47 px), она висит ~1 с.
--- Финал: последний отбив отправляет панцирь вверх (345,108 к 10.6 с), Герсон над рамкой,
+-- Направление каждого отбива - в душу (см. BATS ниже). Финал: последний отбив отправляет панцирь вверх (345,108 к 10.6 с), Герсон над рамкой,
 -- в 10.8 кольца, пикирует в низ рамки (удар 11.15 с): белое кольцо, дым по бокам,
 -- фонтан звёзд вверх (11.4) и их падение (11.8-13.4). Конец хода 13.83 с.
 local ShellPingPong, super = Class(Wave)
@@ -15,52 +15,49 @@ function ShellPingPong:init()
     self:setArenaSize(142, 142)
 end
 
--- Путь панциря: {время, x, y, кто бьёт ("R"/"L") или nil для отскока от стенки}
-local PATH = {
-    {1.25, 520, 182, "R"},
-    {2.35, 175, 283, "L"},
-    {nil, 365, 172},
-    {3.45, 470, 240, "R"},
-    {nil, 332, 297},
-    {4.40, 165, 237, "L"},
-    {5.20, 505, 170, "R"},
-    {6.00, 185, 312, "L"},
-    {nil, 338, 172},
-    {7.20, 470, 272, "R"},
-    {nil, 395, 172},
-    {nil, 300, 297},
-    {8.60, 220, 212, "L"},
-    {nil, 330, 297},
-    {9.80, 460, 168, "R"},
-    {10.60, 345, 108},
+-- Отбивы: {время, x Герсона-отбивающего, сторона}. Время и сторона в оригинале всегда одни и те же,
+-- а НАПРАВЛЕНИЕ - в душу: каждый отбив целится туда, где душа в этот момент
+-- (1080p, 206.43 с: отбив 1.25 из 520,182 при душе 320,239 -> наклон -0.285, полёт -0.293;
+-- 2.35 из 175,283 при душе 345,179 -> -0.61, полёт -0.58; 5.20 из 505,170 при душе 289,259 -> -0.41, полёт -0.44.
+-- Видео 1 (61.17 с) с другой траекторией души даёт другие места Герсона при тех же временах).
+-- Поэтому y отбивающего Герсона = где панцирь окажется по прямой с отскоками от верха/низа рамки.
+local BATS = {
+    {1.25, 520, "R"}, {2.35, 175, "L"}, {3.45, 470, "R"}, {4.40, 165, "L"}, {5.20, 505, "R"},
+    {6.00, 185, "L"}, {7.20, 470, "R"}, {8.60, 220, "L"}, {9.80, 460, "R"},
 }
+local START_Y = 182          -- первый удар: сам Герсон справа
+local FINAL = {10.60, 345, 108} -- последний отбив вверх к прыгающему Герсону
+local WALL_TOP, WALL_BOT = -68, 57 -- отскоки в оригинале на y 172 и 297 при центре 240
 
--- Время для точек отскока: по доле длины пути между соседними отбивами
-local function timedPath()
-    local out = {}
-    local i = 1
-    while i <= #PATH do
-        local p = PATH[i]
-        table.insert(out, {p[1], p[2], p[3], p[4]})
-        i = i + 1
+-- Прямая из (x,y) в сторону (ax,ay) до вертикали X, с отражением от верха/низа рамки
+local function trace(x, y, ax, ay, X, top, bot)
+    local ux, uy = ax - x, ay - y
+    local l = math.sqrt(ux * ux + uy * uy)
+    if l < 1 then ux, uy, l = (X > x) and 1 or -1, 0, 1 end
+    ux, uy = ux / l, uy / l
+    if math.abs(ux) < 0.35 then -- душа почти над/под точкой удара: не даём уйти в вертикаль
+        ux = (X > x and 1 or -1) * 0.35
+        uy = (uy >= 0 and 1 or -1) * math.sqrt(1 - 0.35 ^ 2)
     end
-    local k = 1
-    while k < #out do
-        local j = k + 1
-        while out[j][1] == nil do j = j + 1 end
-        local total, lens = 0, {}
-        for m = k, j - 1 do
-            local l = math.sqrt((out[m + 1][2] - out[m][2]) ^ 2 + (out[m + 1][3] - out[m][3]) ^ 2)
-            table.insert(lens, l); total = total + l
+    if (X - x) * ux < 0 then ux = -ux end
+    local pts = {}
+    for _ = 1, 10 do
+        local tx = (X - x) / ux
+        local tw = math.huge
+        if uy < 0 and y >= top then tw = (top - y) / uy end
+        if uy > 0 and y <= bot then tw = (bot - y) / uy end
+        if tw < tx - 0.01 and tw > 0.01 then
+            x, y = x + ux * tw, y + uy * tw
+            table.insert(pts, {x, y})
+            uy = -uy
+        else
+            x, y = X, y + uy * tx
+            table.insert(pts, {x, y})
+            return pts
         end
-        local acc = 0
-        for m = k + 1, j - 1 do
-            acc = acc + lens[m - k]
-            out[m][1] = out[k][1] + (out[j][1] - out[k][1]) * acc / total
-        end
-        k = j
     end
-    return out
+    table.insert(pts, {X, y})
+    return pts
 end
 
 -- Двойник Герсона: вихрь за 0.22 с до удара, замах с полумесяцем, вихрь прочь
@@ -103,7 +100,6 @@ function ShellPingPong:onStart()
 
     GersonFX.spinArena(self, -math.pi / 2, 0, 0.3)
 
-    local path = timedPath()
     local function T(t) return math.max(0, (t + lead) / diff) end
 
     -- Начало: Герсон вспыхивает (0.6-1.0 с), замахивается на месте и уходит вихрем
@@ -114,18 +110,26 @@ function ShellPingPong:onStart()
     end)
     self.timer:after(T(1.4), function() GersonFX.hideGerson(self, gerson) end)
 
-    local shell = self:spawnBullet("gerson/pingshell", path[1][2] + ox, path[1][3] + oy)
+    local shell = self:spawnBullet("gerson/pingshell", BATS[1][2] + ox, START_Y + oy)
     shell.visible = false
-    self.timer:after(T(path[1][1]), function() shell.visible = true end)
+    self.timer:after(T(BATS[1][1]), function() shell.visible = true end)
 
-    for i, p in ipairs(path) do
-        if p[4] and i > 1 then self:showBatter(p[2] + ox, p[3] + oy, p[4], T(p[1])) end
-        local nxt = path[i + 1]
-        if nxt then
-            self.timer:after(T(p[1]), function()
-                shell:launch(nxt[2] + ox, nxt[3] + oy, T(nxt[1]) - T(p[1]))
-            end)
-        end
+    for i, bat in ipairs(BATS) do
+        self.timer:after(T(bat[1]), function()
+            local acx, acy = Game.battle.arena:getCenter()
+            local nxt = BATS[i + 1]
+            if nxt then
+                local soul = Game.battle.soul
+                local sx, sy = soul and soul.x or acx, soul and soul.y or acy
+                local pts = trace(shell.x, shell.y, sx, sy, nxt[2] + ox, acy + WALL_TOP, acy + WALL_BOT)
+                local dt = T(nxt[1]) - T(bat[1])
+                shell:launchPath(pts, dt)
+                local e = pts[#pts]
+                self:showBatter(e[1], e[2], nxt[3], dt)
+            else
+                shell:launch(FINAL[2] + ox, FINAL[3] + oy, T(FINAL[1]) - T(bat[1]))
+            end
+        end)
     end
 
     -- Финал (низ рамки берём в момент удара: в начале волны рамка ещё растёт)

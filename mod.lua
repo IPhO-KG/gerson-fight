@@ -134,7 +134,7 @@ function Mod:init()
                 if not alive then
                     Mod:finishRun(run.mode == "endless"
                         and string.format("ENDLESS: SURVIVED %d ATTACKS", math.max(0, run.runs - 1))
-                        or string.format("SINGLE: %s - DOWN", run.name))
+                        or string.format("SINGLE: %s - CLEARED %d TIMES", run.name, run.clears or 0))
                 end
             end
         end
@@ -252,7 +252,11 @@ function Mod:postDraw()
         local gerson = Game.battle.enemies[1]
         text = string.format("HITLESS  ATTACK %d / 14   C: MENU", gerson and gerson.turn or 0)
     else
-        text = string.format("%s: %s   HITS: %d   C: MENU", run.mode == "practice" and "PRACTICE" or "SINGLE", run.name or "", run.hits)
+        if run.mode == "single" then
+            text = string.format("SINGLE: %s   CLEARS: %d   HITS: %d   C: MENU", run.name or "", run.clears or 0, run.hits)
+        else
+            text = string.format("PRACTICE: %s   HITS: %d   C: MENU", run.name or "", run.hits)
+        end
     end
     Draw.setColor(0, 0, 0, 0.6)
     love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, 22)

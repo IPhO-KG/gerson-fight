@@ -52,9 +52,12 @@ function GersonEncounter:onTurnStart()
     if run and run.mode ~= "hitless" then
         Game.battle.timer:after(1 / 30, function()
             if not Game.battle or Game.battle.state ~= "ACTIONSELECT" then return end
+            -- SINGLE ATTACK идёт бесконечно: прошёл атаку - HP снова полное, атака с начала
             if run.mode == "single" and run.runs >= 1 then
-                Mod:finishRun(string.format("SINGLE: %s - HITS: %d", run.name, run.hits))
-                return
+                run.clears = (run.clears or 0) + 1
+                for _, battler in ipairs(Game.battle.party) do
+                    battler.chara:setHealth(battler.chara:getStat("health"))
+                end
             end
             local wave, turn, difficulty = Mod:nextAttack()
             if gerson then
@@ -75,6 +78,25 @@ function GersonEncounter:onTurnStart()
     Game.battle.timer:after(1 / 30, function() self:startFinale(gerson) end)
 end
 
+-- Перед каждым ходом - реплики оригинала (Герсон рассказывает историю, иногда отвечает Сьюзи)
+function GersonEncounter:getDialogueCutscene()
+    if Mod.run then return end
+    local gerson = Game.battle.enemies[1]
+    if not gerson or not gerson.getTurnDialogue then return end
+    local lines = gerson:getTurnDialogue()
+    if not lines then return end
+    return function(cutscene)
+        local susie = Game.battle.party[1]
+        for _, line in ipairs(lines) do
+            if line[1] == "S" then
+                cutscene:battlerText(susie, line[2], {right = true})
+            else
+                cutscene:battlerText(gerson, line[2])
+            end
+        end
+    end
+end
+
 -- Финал как в оригинале: Сьюзи стреляет маленьким снарядом, Герсон уворачивается
 -- и дразнит, Сьюзи бьёт серпом, экран уходит в белое.
 function GersonEncounter:startFinale(gerson)
@@ -82,9 +104,10 @@ function GersonEncounter:startFinale(gerson)
         Game.battle.battle_ui:clearEncounterText()
         local susie = cutscene:getCharacter("susie")
         gerson:setAnimation("idle")
-        cutscene:battlerText(gerson, "Hoho! Ya\nweathered the\nwhole storm!")
-        cutscene:battlerText(susie, "...Okay.\nI think I get\nit now.", {right = true})
-        cutscene:battlerText(susie, "Take THIS!!!", {right = true})
+        local D = modRequire("scripts.data.gerson_dialogue")
+        for _, line in ipairs(D.ending) do -- запись 1080p, 455.7-464.3
+            cutscene:battlerText(susie, line[2], {right = true})
+        end
 
         -- Маленький бирюзовый снаряд, Герсон уворачивается
         susie:setAnimation("battle/attack")
@@ -103,7 +126,7 @@ function GersonEncounter:startFinale(gerson)
         gerson:onDodge(susie, true)
         cutscene:wait(0.6)
         bolt:remove()
-        cutscene:battlerText(gerson, "Hah! Ya\nmissed me!")
+        cutscene:battlerText(gerson, modRequire("scripts.data.gerson_dialogue").ending_gerson)
 
         -- Удар серпом и белая вспышка
         susie:setAnimation("battle/attack")

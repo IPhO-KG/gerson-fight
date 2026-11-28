@@ -74,3 +74,12 @@ Tools: /home/claude/gridsheet.py, seg_frames.py, cmpsheet.py (mine vs original),
 test/harness_cmp.lua "index,seconds" (practice, screenshots cmp_%03d at 10 fps).
 Wave time offset in Kristal: an event at video time t -> timer t-0.49 (measured on the ping-pong launches).
 DONE: 7 (shell_pingpong.lua), 13 (clone_rows.lua). NEXT: 21 finale (433.43), 12 columns (311.70), 16 (403.73).
+
+## v1.11.0 (1080p re-check)
+- Ping-pong (7): times/sides of bats are fixed, but each bat AIMS AT THE SOUL (1.25: soul 320,239 -> slope -0.285 vs flight -0.293;
+  2.35: -0.61 vs -0.58; 5.20: -0.41 vs -0.44). Video 1 vs 1080p: same times, different Gerson spots. Bounces off top/bottom of the box.
+- Dialogue: all pages transcribed from 1080p -> scripts/data/gerson_dialogue.lua (intro, 13 story scenes, finale, ending).
+- Hammer fountain (8): clusters from the hand ~(440,113), vx ~-5, vy0 ~-11 px/frame, g ~0.6-0.75; each hammer its own arc;
+  small (~18 px) until ~8.4 s, then ~26 px, then giant hammers.
+- Rude Buster: "PRESS Z" label (red on grey) in front of Susie while the reflected beam comes in.
+- Sounds: Kristal has no Gerson laugh/voice; YouTube is blocked from the workspace -> need the files from the user.

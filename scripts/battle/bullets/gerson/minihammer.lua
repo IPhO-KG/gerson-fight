@@ -8,7 +8,7 @@ function MiniHammer:init(x, y, vx, vy, gravity)
     self.vx, self.vy, self.gravity = vx, vy, gravity or 0.25
     self.age = 0
     self.initial_rotation = MathUtils.angle(0, 0, vx, vy) + math.pi / 2
-    self.spin = MathUtils.random(0.13, 0.19) * (vx < 0 and -1 or 1)
+    self.spin = MathUtils.random(0.05, 0.12) * (vx < 0 and -1 or 1)
     self.rotation = self.initial_rotation
     self.collider = CircleCollider(self, self.width / 2, self.height / 2, 6)
     self.remove_offscreen = false

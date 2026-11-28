@@ -28,6 +28,24 @@ local function beam(red, from_x, from_y, to_x, to_y, after)
     return b
 end
 
+-- Подсказка "PRESS Z" (скриншот оригинала): красные буквы на сером полупрозрачном фоне
+-- прямо перед Сьюзи, пока отражённый луч подлетает
+local PressZ = Class(Object)
+function PressZ:init(x, y)
+    Object.init(self, x, y)
+    self.font = Assets.getFont("main")
+    self.layer = BATTLE_LAYERS["top"]
+end
+function PressZ:draw()
+    local w = self.font:getWidth("PRESS Z")
+    Draw.setColor(0.75, 0.75, 0.75, 0.55)
+    love.graphics.rectangle("fill", -3, -3, w * 0.75 + 6, 30)
+    Draw.setColor(1, 0.15, 0.15, 1)
+    love.graphics.setFont(self.font)
+    love.graphics.print("PRESS Z", 0, 0, 0, 0.75, 0.75)
+    Draw.setColor(1, 1, 1, 1)
+end
+
 function spell:onCast(user, target)
     user:setAnimation("battle/attack")
     local ux, uy = user:getRelativePos(user.width, user.height / 2 - 10, Game.battle)
@@ -76,13 +94,20 @@ function spell:onCast(user, target)
             local pressed, in_time = false, false
             Assets.playSound("rudebuster_swing", 0.8)
             local b = beam(false, gx, gy, ux, uy, function() done = true end)
+            local hint
             while not done do
+                if not hint and not pressed and MathUtils.dist(b.x, b.y, ux, uy) <= PARRY_WINDOW + 40 then
+                    hint = PressZ(ux + 23, uy - 12) -- на скриншоте x 168-268, y 142-173
+                    Game.battle:addChild(hint)
+                end
+                if hint and pressed then hint:remove() end
                 if not pressed and (Input.pressed("confirm") or Input.pressed("cancel")) then
                     pressed = true
                     in_time = MathUtils.dist(b.x, b.y, ux, uy) <= PARRY_WINDOW
                 end
                 wait()
             end
+            if hint then hint:remove() end
             if in_time then
                 susieHits()
                 wait(0.12)

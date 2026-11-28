@@ -106,6 +106,35 @@ function Gerson:selectWave()
     return self.selected_wave
 end
 
+-- Какая атака будет следующей (та же логика, что в selectWave, но без изменений):
+-- "intro" - обучающая, "finale" - последняя, иначе "story"
+function Gerson:peekWaveKind()
+    if not self.tutorial_done then return "intro" end
+    if self.tutorial_hit and not self.tutorial_repeated then return "intro" end
+    local count = #self.wave_order
+    local turn = self.turn
+    if (self.stars or 0) >= 84 and turn < count - 1 then turn = count - 1 end
+    if (turn % count) + 1 == count then return "finale" end
+    return "story"
+end
+
+-- Реплики оригинала перед ходом (scripts/data/gerson_dialogue.lua): список {кто, текст}
+function Gerson:getTurnDialogue()
+    local D = modRequire("scripts.data.gerson_dialogue")
+    local kind = self:peekWaveKind()
+    if kind == "intro" then
+        if self.intro_said then return nil end -- повтор обучения в оригинале без новой реплики
+        self.intro_said = true
+        return D.intro
+    elseif kind == "finale" then
+        if self.finale_said then return nil end
+        self.finale_said = true
+        return D.finale
+    end
+    self.story_i = (self.story_i or 0) + 1
+    return D.story[self.story_i]
+end
+
 function Gerson:getEnemyDialogue()
     if self.dialogue_override then
         local dialogue = self.dialogue_override
