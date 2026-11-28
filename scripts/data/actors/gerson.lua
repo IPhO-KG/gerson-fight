@@ -29,6 +29,8 @@ function actor:init()
         ["dash"]      = {"dash", 1 / 15, true},
         ["land"]      = {"land", 1 / 12, false},
         ["swing"]     = {"swing", 1 / 10, false},
+        ["swing_hit"] = {"swing", 0.3, false},             -- присед 0.3 с, потом удар полумесяцем
+        ["bat_after"] = {"bat", 1, false, frames = {1}},   -- поза после удара (спиной, молот внизу)
         ["dodge"]     = {"evade", 1 / 24, false},          -- уворот от удара Сьюзи
     }
 
