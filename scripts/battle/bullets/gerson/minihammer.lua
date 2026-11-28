@@ -16,12 +16,10 @@ end
 
 function MiniHammer:update()
     self.age = self.age + DTMULT
-    if self.analytic ~= false then -- огромный молот в конце ведёт волна (tween), не формула
-        -- Analytic trajectory keeps the arc identical at 30 and 60 Hz.
-        self.x = self.x0 + self.vx * self.age
-        self.y = self.y0 + self.vy * self.age + 0.5 * self.gravity * self.age ^ 2
-        self.rotation = self.initial_rotation + self.spin * self.age
-    end
+    -- Analytic trajectory keeps the arc identical at 30 and 60 Hz.
+    self.x = self.x0 + self.vx * self.age
+    self.y = self.y0 + self.vy * self.age + 0.5 * self.gravity * self.age ^ 2
+    self.rotation = self.initial_rotation + self.spin * self.age
     super.update(self)
     if self.y > SCREEN_HEIGHT + 60 or self.x < -80 then self:remove() end
 end

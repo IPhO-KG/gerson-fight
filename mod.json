@@ -2,7 +2,7 @@
     "id": "gerson_fight",
     "name": "Gerson Simulation",
     "subtitle": "Unofficial fan battle (Susie vs Gerson)",
-    "version": "v1.14.0",
+    "version": "v1.13.0",
     "engineVer": "v0.11.0-dev",
     "setWindowTitleAndIcon": true,
     "dev": false,
