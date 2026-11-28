@@ -64,3 +64,13 @@ In video 1 attack 16 is skipped (enough stars). Attack 16 only in video 2: 416.1
   9.2 jump up, 10.2 dive into the box, 10.4 white ring at the bottom + smoke at the sides, 10.8-12.8 star fountain from below, 13.0 end.
   The shell is white-and-green like the stars: a plain tracker gets confused. NOT DONE (needs per-frame annotation).
 - Attacks 13, 21: NOT DONE. Attacks 17-20: no video, only the Wiki description.
+
+## 1080p video (Gerson_The_Hammer_of_Justice..., frames /home/claude/v3f/%05d.jpg in GAME coordinates 640x480,
+## n = round(t*30)+1; game = crop x240 w1440, scale 2.25)
+Turns (frame appears): 1: 138.30, 3: 155.03, 4: 169.53, 5: 187.90, 6: 206.43 (ping-pong!) — careful: here 206.43 = attack 7,
+8: 229.07, 9: 250.23, 10: 269.60, 11: 290.80, 12: 311.70, 13: 332.93, 14: 355.10, 15: 379.10, 16: 403.73, 21: 433.43.
+(187.90 = attack 6 hammer-timer; 169.53 = 5; 155.03 = 4? — check: 15 turns = 1,3,4,5,6,7,8,...,16,21 → 138.3=1, 155.03=3, 169.53=4, 187.90=5?? verify by content.)
+Tools: /home/claude/gridsheet.py, seg_frames.py, cmpsheet.py (mine vs original), kymo.py/kymo_ev.py (bands in the flat arena),
+test/harness_cmp.lua "index,seconds" (practice, screenshots cmp_%03d at 10 fps).
+Wave time offset in Kristal: an event at video time t -> timer t-0.49 (measured on the ping-pong launches).
+DONE: 7 (shell_pingpong.lua), 13 (clone_rows.lua). NEXT: 21 finale (433.43), 12 columns (311.70), 16 (403.73).
