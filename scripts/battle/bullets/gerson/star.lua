@@ -5,8 +5,8 @@ local Star, super = Class(Bullet)
 
 function Star:init(x, y, vx, vy, life)
     super.init(self, x + MathUtils.random(-5, 5), y + MathUtils.random(-5, 5),
-        love.math.random() < 0.6 and "bullets/gerson/star" or "bullets/gerson/star_small")
-    self:setScale(1)
+        "bullets/gerson/star")
+    self:setScale(2) -- в оригинале звезда ~32 пикселя (16x16 в масштабе 2), 1080p-запись 208.6 с
     self.life = life or 1.2
     self.rotation = MathUtils.random(0, math.pi * 2)
     self.spin = MathUtils.random(-0.15, 0.15)

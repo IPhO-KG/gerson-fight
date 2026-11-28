@@ -30,8 +30,8 @@ function PingShell:update()
 
         self.star_timer = self.star_timer - DTMULT
         if self.star_timer <= 0 then
-            self.star_timer = 2
-            self.wave:spawnBullet("gerson/star", self.x, self.y)
+            self.star_timer = 4 -- в оригинале звезда каждые ~4 кадра (шаг ~47 px)
+            self.wave:spawnBullet("gerson/star", self.x, self.y, nil, nil, 0.65) -- в оригинале видно ~5 звёзд следа: живёт ~0.65 с
         end
     end
     super.update(self)
