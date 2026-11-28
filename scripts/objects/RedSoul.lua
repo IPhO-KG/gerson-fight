@@ -2,7 +2,7 @@ local RedSoul, super = Class(Soul)
 
 function RedSoul:init(x, y, color)
     super.init(self, x, y, color)
-    self.speed = 5  -- 150 game pixels per second on either axis.
+    self.speed = 6  -- 180 game pixels per second on either axis (was 5).
     self.allow_focus = not Input.down("cancel")
     self:setExactPosition(x, y)
 end
