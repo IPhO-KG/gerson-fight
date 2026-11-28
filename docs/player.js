@@ -27,6 +27,31 @@ function addScript(source) {
     });
 }
 
+// OpenAL normally creates its output after the game finishes downloading.
+// Unlock that same output in the Start gesture and recover after tab/OS interruptions.
+let gameAudio;
+function resumeGameAudio() {
+    if (gameAudio && (gameAudio.state === 'suspended' || gameAudio.state === 'interrupted')) {
+        gameAudio.resume().catch(() => {});
+    }
+}
+
+function getGameAudio(options) {
+    if (!gameAudio || gameAudio.state === 'closed') {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        gameAudio = new Audio(options);
+    }
+    resumeGameAudio();
+    return gameAudio;
+}
+
+for (const event of ['pointerdown', 'keydown', 'touchend', 'focus']) {
+    window.addEventListener(event, resumeGameAudio, true);
+}
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resumeGameAudio();
+});
+
 async function toggleFullscreen() {
     try {
         if (document.fullscreenElement) {
@@ -106,7 +131,9 @@ canvas.addEventListener('keydown', (event) => {
 play.addEventListener('click', async () => {
     play.hidden = true;
     status.textContent = 'Loading the fight…';
+    try { getGameAudio(); } catch { /* OpenAL retries when the runtime starts. */ }
     window.Module = {
+        createGameAudioContext: getGameAudio,
         arguments: ['./game.love'],
         INITIAL_MEMORY: 268435456,
         canvas,

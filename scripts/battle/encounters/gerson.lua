@@ -37,9 +37,7 @@ function GersonEncounter:createSoul(x, y, color)
             return soul
         end
     end
-    local soul = super.createSoul(self, x, y, color)
-    soul.speed = 5
-    return soul
+    return RedSoul(x, y, color)
 end
 
 -- После 14-го хода (весь сценарий атак пройден) вместо хода игрока идёт
@@ -109,23 +107,24 @@ function GersonEncounter:startFinale(gerson)
             cutscene:battlerText(susie, line[2], {right = true})
         end
 
-        -- Маленький бирюзовый снаряд, Герсон уворачивается
+        -- Выстрел Сьюзи пролетает над Герсоном
         susie:setAnimation("battle/attack")
         Assets.playSound("rudebuster_swing", 0.6)
         local sx, sy = susie:getRelativePos(susie.width, susie.height / 2, Game.battle)
-        local gx, gy = gerson:getRelativePos(gerson.width / 2, gerson.height / 2, Game.battle)
-        local bolt = Sprite("bullets/gerson/star", sx, sy)
+        local bolt = Sprite("effects/gerson/final_bolt", sx, sy)
         bolt:setOrigin(0.5, 0.5)
-        bolt:setScale(1.5)
-        bolt:setColor(0.4, 1, 0.9)
+        bolt:setScale(2)
         bolt.layer = BATTLE_LAYERS["above_battlers"]
         Game.battle:addChild(bolt)
-        bolt.physics.speed_x = (gx - sx) / 18
-        bolt.physics.speed_y = (gy - sy) / 18
-        cutscene:wait(0.45)
-        gerson:onDodge(susie, true)
-        cutscene:wait(0.6)
-        bolt:remove()
+        -- At 464.5–465.4 s the shot accelerates upwards past the hammer;
+        -- it is still visible when Gerson starts his reply.
+        local elapsed = 0
+        Game.battle.timer:during(1.2, function()
+            elapsed = elapsed + DT
+            local travel = 51 * elapsed + 416 * elapsed * elapsed
+            bolt:setPosition(sx + travel, sy - 0.145 * travel)
+        end, function() bolt:remove() end)
+        cutscene:wait(0.85)
         cutscene:battlerText(gerson, modRequire("scripts.data.gerson_dialogue").ending_gerson)
 
         -- Удар серпом и белая вспышка

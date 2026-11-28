@@ -4,6 +4,7 @@ function actor:init()
     super.init(self)
 
     self.name = "Gerson"
+    self.voice = "gerson"
 
     -- Размер кадра idle (assets/sprites/enemies/gerson/idle_*.png)
     self.width = 68
@@ -47,6 +48,15 @@ function actor:init()
         ["swing"]     = {-13, -44},
         ["evade"]     = {9, -54},
     }
+end
+
+-- The recording repeats one syllable about every tenth of a second. Let it
+-- ring out across letters and keep punctuation and text skipping in Kristal.
+function actor:onTextSound()
+    if not self.talking or not self.talking:isPlaying() then
+        self.talking = Assets.playSound("voice/gerson")
+    end
+    return true
 end
 
 return actor

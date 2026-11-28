@@ -374,9 +374,7 @@ function ShieldWave:slam()
     self:spawnObject(GersonFX.Ring(soul and soul.x or cx, soul and soul.y or cy, 100, 0.33, nil, 12))
 
     if soul then
-        local red = Soul(soul.x, soul.y)
-        red.speed = 5
-        Game.battle:swapSoul(red)
+        Game.battle:swapSoul(RedSoul(soul.x, soul.y))
     end
 
     -- Ход 10: Герсон остаётся на месте; ход 4: он ушёл вихрем ещё до удара (hide_at)

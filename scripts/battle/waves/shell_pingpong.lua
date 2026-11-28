@@ -10,7 +10,7 @@
 local ShellPingPong, super = Class(Wave)
 
 -- Серый эллипс вокруг вбиваемого панциря (1080p 10.77-11.03 с): расходится и истончается
-PingEllipse = Class(Object)
+local PingEllipse = Class(Object)
 function PingEllipse:init(x, y, rx, ry, life)
     Object.init(self, x, y)
     self.rx, self.ry, self.life, self.t = rx, ry, life, 0
@@ -33,7 +33,7 @@ end
 
 function ShellPingPong:init()
     super.init(self)
-    self.time = 13.83 + 0.15 -- рамка уходит в ~13.6 с записи
+    self.time = -1 -- Ends after the last impact and the falling stars.
     self:setArenaSize(142, 142)
 end
 
@@ -48,58 +48,41 @@ local BATS = {
     {6.00, 185, "L"}, {7.20, 470, "R"}, {8.60, 220, "L"}, {9.80, 460, "R"},
 }
 local START_Y = 182          -- первый удар: сам Герсон справа
-local FINAL = {10.70, 330, 90} -- последний отбив: панцирь медленно уходит вверх (1080p: 9.97 с 440,135 -> 10.70 с 330,90)
+local FINAL = {10.74, 320, 110} -- последний отбив: панцирь медленно уходит вверх (1080p: 9.97 с 440,135 -> 10.70 с 330,90)
 local WALL_TOP, WALL_BOT = -68, 57 -- отскоки в оригинале на y 172 и 297 при центре 240
 
--- Скорость панциря между отбивами (1080p: длина пути / время): 360/1.1, 345/1.1, 326/0.95, 347/0.8,
--- 351/0.8, 373/1.2, 399/1.4, 322/1.2 px/с. Вторая запись (09.51.02) с другим путём души: те же
--- времена отбивов (+4.35 с), но Герсон стоит в других местах (x 158..495) - то есть панцирь летит
--- с этой скоростью куда прицелен, а отбивающий появляется там, где панцирь окажется к сроку.
-local SPEED = {327, 314, 343, 434, 438, 311, 285, 268}
-local LINGER = 54 -- у отскока панцирь замирает: это "съедает" ~54 px пути (см. pingshell.lua)
-local HALF = 71   -- половина рамки: стенки есть только над/под ней
-local OUT = 95    -- отбивающий Герсон всегда снаружи рамки
-local FAR = 180   -- и не дальше этого от центра (в записях отбивающие на x 158..505)
+-- Free flight stays brisk even when an off-centre aim brings the next batter closer.
+-- The quicker middle pair and the slower lob before the dunk are distinct beats.
+local SPEED = {330, 330, 345, 430, 435, 345, 335, 330}
+local HALF, OUT, FAR = 71, 95, 190
 
--- Полёт из (x,y) в душу (ax,ay): путь budget пикселей с отскоками от верха/низа рамки,
--- потом (если панцирь ещё не вылетел из рамки на нужную сторону) - до выхода из неё.
-local function trace(x, y, ax, ay, budget, side, cx, top, bot)
-    local sgn = side == "R" and 1 or -1
-    local ux, uy = ax - x, ay - y
-    local l = math.sqrt(ux * ux + uy * uy)
-    if l < 1 then ux, uy, l = sgn, 0, 1 end
-    ux, uy = ux / l, uy / l
-    if ux * sgn < 0.35 then -- не даём уйти в вертикаль или назад
-        ux = sgn * 0.35
-        uy = (uy >= 0 and 1 or -1) * math.sqrt(1 - 0.35 ^ 2)
-    end
-    local pts = {}
-    local function outside() return (x - cx) * sgn >= OUT end
-    for _ = 1, 24 do
-        local tw = math.huge
-        if uy < 0 and y >= top then tw = (top - y) / uy end
-        if uy > 0 and y <= bot then tw = (bot - y) / uy end
-        if tw < math.huge and math.abs(x + ux * tw - cx) > HALF then tw = math.huge end -- мимо рамки
-        local need
-        if budget > 0 then
-            need = budget
-            local lim = ((cx + sgn * FAR) - x) / ux -- не улетать за край, где Герсону не встать
-            if lim < need then need = math.max(lim, 0) end
-        elseif not outside() then need = ((cx + sgn * OUT) - x) / ux
-        else break end
-        if tw > 0.01 and tw < need then
-            x, y = x + ux * tw, y + uy * tw
-            table.insert(pts, {x, y})
-            uy = -uy
-            budget = budget - tw - LINGER
-        else
-            x, y = x + ux * need, y + uy * need
-            budget = 0
-            if outside() then break end
+local function trace(x, y, ax, ay, budget, side, cx, top, bottom)
+    local dir = side == "R" and 1 or -1
+    local slope = (ay - y) / math.max(1, (ax - x) * dir)
+    slope = MathUtils.clamp(slope, -2.5, 2.5)
+    local stretch = math.sqrt(1 + slope * slope)
+    local from_center = (x - cx) * dir
+    local reach = MathUtils.clamp(budget / stretch, OUT - from_center, FAR - from_center)
+    local points, distance = {}, 0
+    while reach > 0 do
+        local step = reach
+        local wall = slope < 0 and top or bottom
+        local hit = slope ~= 0 and (wall - y) / slope or math.huge
+        local reflects = hit > 0.0001 and hit < reach and math.abs(x + dir * hit - cx) <= HALF
+        if reflects then step = hit end
+        -- Once outside the box, keep the next batter on the stage.
+        if not reflects and slope ~= 0 then
+            local edge = slope < 0 and 65 or 306
+            local to_edge = (edge - y) / slope
+            step = math.min(step, math.max(OUT - (x - cx) * dir, to_edge, 0))
         end
+        x, y = x + dir * step, y + slope * step
+        points[#points + 1] = {x, y}
+        distance = distance + step * stretch
+        if not reflects then break end
+        slope, reach = -slope, reach - step
     end
-    table.insert(pts, {x, y})
-    return pts
+    return points, distance
 end
 
 -- Двойник Герсона: вихрь за 0.22 с до удара, замах с полумесяцем, вихрь прочь
@@ -118,6 +101,8 @@ function ShellPingPong:showBatter(sx, sy, side, at)
     self.timer:after(math.max(0, at - 0.14), function()
         d:setSprite("enemies/gerson/bat")
         d:play(1 / 20, false)
+    end)
+    self.timer:after(at, function()
         Assets.playSound("bump", 0.7)
         local cres = Sprite("bullets/gerson/crescent", sx + 30 * facing, sy)
         cres:setOrigin(0.5, 0.5)
@@ -147,6 +132,7 @@ function ShellPingPong:onStart()
     -- Начало: Герсон вспыхивает (0.6-1.0 с), замахивается на месте и уходит вихрем
     self.timer:after(T(0.6), function()
         if gerson then
+            gerson:flash(nil, 0, 0, nil, {0.32, 1, 0.25})
             gerson:setAnimation("bat")
         end
     end)
@@ -154,25 +140,36 @@ function ShellPingPong:onStart()
 
     local shell = self:spawnBullet("gerson/pingshell", BATS[1][2] + ox, START_Y + oy)
     shell.visible = false
-    self.timer:after(T(BATS[1][1]), function() shell.visible = true end)
-
-    for i, bat in ipairs(BATS) do
-        self.timer:after(T(bat[1]), function()
-            local acx, acy = Game.battle.arena:getCenter()
-            local nxt = BATS[i + 1]
-            if nxt then
-                local soul = Game.battle.soul
-                local sx, sy = soul and soul.x or acx, soul and soul.y or acy
-                local dt = T(nxt[1]) - T(bat[1])
-                local pts = trace(shell.x, shell.y, sx, sy, SPEED[i] * dt * diff, nxt[3], acx, acy + WALL_TOP, acy + WALL_BOT)
-                shell:launchPath(pts, dt)
-                local e = pts[#pts]
-                self:showBatter(e[1], e[2], nxt[3], dt)
-            else
-                shell:launch(FINAL[2] + ox, FINAL[3] + oy, T(FINAL[1]) - T(bat[1]))
-            end
-        end)
+    local function strike(i)
+        local bat, next_bat = BATS[i], BATS[i + 1]
+        if not next_bat then
+            self:startDunk(shell, cx, cy, diff)
+            return
+        end
+        local soul = Game.battle.soul
+        local speed = SPEED[i] * diff
+        local budget = SPEED[i] * (next_bat[1] - bat[1])
+        local path, distance = trace(shell.x, shell.y, soul and soul.x or cx, soul and soul.y or cy,
+            budget, next_bat[3], cx, cy + WALL_TOP, cy + WALL_BOT)
+        local dest = path[#path]
+        self:showBatter(dest[1], dest[2], next_bat[3], distance / speed)
+        shell:launch(path, speed, function() strike(i + 1) end)
     end
+    -- The actual landing time depends on where the player aimed each return.
+    self.timer:after(T(BATS[1][1]), function()
+        shell.visible = true
+        Assets.playSound("bump", 0.7)
+        strike(1)
+    end)
+end
+
+function ShellPingPong:startDunk(shell, cx, cy, diff)
+    local ox, oy = cx - 320, cy - 240
+    local last_hit = BATS[#BATS][1]
+    local function T(t) return (t - last_hit) / diff end
+    local dx, dy = FINAL[2] + ox - shell.x, FINAL[3] + oy - shell.y
+    shell:launch({{FINAL[2] + ox, FINAL[3] + oy}}, math.max(1, math.sqrt(dx * dx + dy * dy) / T(FINAL[1])))
+    self.timer:after(T(13.98), function() self:setFinished() end)
 
     -- Финал по кадрам 1080p (206.43 + 9.90...11.17 с, 15 кадров/с):
     -- 9.90 Герсон прыгает из-за верха рамки (кадры leap из листа спрайтов), к 10.6 уходит за верх экрана;
@@ -205,14 +202,13 @@ function ShellPingPong:onStart()
         smasher:play(1 / 15, true)
         smasher.y = 150 + oy
         -- панцирь вбит вниз: 110 -> дно рамки за 0.26 с, с зелёным шлейфом
-        shell.flying = false
-        shell.star_timer = 1e9
+        shell.path = nil
         shell:setPosition(fx, 110 + oy)
         shell.dunk = true
         self.timer:tween(T(11.03) - T(10.80), shell, {y = bottom - 12}, "linear")
     end)
     self.timer:after(T(10.80), function()
-        self.timer:during(T(11.03) - T(10.80), function()
+        self.timer:every(1 / (30 * diff), function()
             if shell.dunk and not shell:isRemoved() then
                 local ghost = Sprite(shell.sprite.texture, shell.x, shell.y)
                 ghost:setOrigin(0.5, 0.5)
@@ -223,7 +219,7 @@ function ShellPingPong:onStart()
                 self:spawnObject(ghost)
                 ghost:fadeOutAndRemove(0.15)
             end
-        end, nil)
+        end, 7)
     end)
     self.timer:after(T(11.03), function()
         shell:remove()

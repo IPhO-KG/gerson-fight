@@ -61,6 +61,14 @@ def build(output, checkout):
             "npx", "--yes", "--package=love.js@11.4.1", "love.js", "--compatibility",
             "--title", mod_info["name"], "--memory", "268435456", str(game), str(runtime),
         ], check=True)
+        # Reuse the output unlocked by the player's click. Only the OpenAL
+        # playback context is shared; the runtime manages capture separately.
+        loader = runtime / "love.js"
+        code = loader.read_bytes()
+        factory = b"if(options){ac=new AudioContext(options)}else{ac=new AudioContext}"
+        if code.count(factory) != 1:
+            raise ValueError("The love.js OpenAL output factory changed")
+        loader.write_bytes(code.replace(factory, b"if(Module.createGameAudioContext){ac=Module.createGameAudioContext(options)}else " + factory))
         for name in RUNTIME_FILES:
             copy2(runtime / name, output / name)
 

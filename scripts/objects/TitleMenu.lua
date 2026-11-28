@@ -38,6 +38,14 @@ function TitleMenu:init()
     self.font = Assets.getFont("main")
     self.heart = Assets.getTexture("player/heart")
     self.t = 0
+    self.portrait = ActorSprite("gerson")
+    self.portrait:setAnimation("idle")
+    self.portrait:setPosition(SCREEN_WIDTH / 2 - 68 * 3, -40)
+    self.portrait:setScale(6)
+    self.portrait:setColor(0.13, 0.15, 0.2)
+    local hair = GersonHair()
+    hair.inherit_color = true
+    self.portrait:addChild(hair)
 end
 
 function TitleMenu:saveState()
@@ -53,6 +61,7 @@ end
 
 function TitleMenu:update()
     self.t = self.t + DT
+    self.portrait:update()
     local key = self.page == "main" and "selected" or "list_selected"
     local n = self:count()
 
@@ -113,13 +122,7 @@ function TitleMenu:draw()
     Draw.setColor(0, 0, 0, 1)
     love.graphics.rectangle("fill", 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
 
-    -- Силуэт Герсона на фоне, как силуэт босса у референса
-    local idle = Assets.getFrames("enemies/gerson/idle")
-    if idle then
-        local frame = idle[math.floor(self.t * 6) % #idle + 1]
-        Draw.setColor(0.13, 0.15, 0.2, 1)
-        Draw.draw(frame, SCREEN_WIDTH / 2 - 68 * 3, -40, 0, 6, 6)
-    end
+    self.portrait:fullDraw()
 
     love.graphics.setFont(self.font)
     Draw.setColor(1, 1, 1, 1)
