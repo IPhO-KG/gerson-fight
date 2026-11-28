@@ -93,6 +93,8 @@ end
 
 function GreenSoul:onBlock()
     self.shield_flash = 1
+    -- За каждый отбитый снаряд +1% TP
+    Game:giveTension(1)
     Assets.stopAndPlaySound("bell_bounce_short", 0.6)
     -- В оригинале (7.6-7.8 с) при отбитии от лезвия вверх-в-сторону разлетаются
     -- 3 маленькие искры: жёлтая крестом и две серые точки.

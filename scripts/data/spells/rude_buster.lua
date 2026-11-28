@@ -36,7 +36,7 @@ function spell:onCast(user, target)
 
     -- Как в оригинале: с каждым использованием размен на одну передачу длиннее
     Mod.buster_count = (Mod.buster_count or 0) + 1
-    local exchanges = math.min(Mod.buster_count, 4)
+    local exchanges = math.min(Mod.buster_count, 3) -- Wiki: каждое применение +1 отбив, максимум 3
     local bg = Game.battle.encounter.bg
 
     -- Герсон отбивает: розовый прицел, поза удара
@@ -95,7 +95,7 @@ function spell:onCast(user, target)
         if failed then
             -- Не отбила: луч попадает в Сьюзи, Герсон довольно встаёт обратно
             Assets.playSound("scytheburst", 1)
-            Game.battle:hurt(60, true, user)
+            Game.battle:hurt(Mod.gersonDamage(user.chara:getHealth()), false, user) -- та же формула, что у атак
             target:setAnimation("idle")
             if bg then bg:setDim(0) end
             wait(0.8)

@@ -7,6 +7,9 @@ function Gerson:init()
     self.name = "Hammer of Justice"
     self:setActor("gerson")
     self.dance_time = 0
+    -- Лента волос играет отдельно от тела (см. objects/GersonHair.lua)
+    self.hair = GersonHair()
+    self.sprite:addChild(self.hair)
 
     self.max_health = 2400
     self.health = 2400
@@ -145,8 +148,10 @@ function Gerson:update()
         self:setAnimation("idle")
     end
     if sprite.anim == "idle" then
+        -- В оригинале Герсон только покачивается влево-вправо целыми пикселями спрайта
+        -- (x 6..17, период ~3 с); вверх-вниз двигаются лишь ноги и голова внутри кадров.
         local t = self.dance_time * 2 * math.pi
-        sprite:setPosition(5 * math.sin(t / 3.05), -1.7 * math.sin(t / 0.70))
+        sprite:setPosition(math.floor(5 * math.sin(t / 3.05) + 0.5), 0)
     else
         sprite:setPosition(0, 0)
     end

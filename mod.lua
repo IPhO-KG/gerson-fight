@@ -82,6 +82,18 @@ function Mod:init()
         return original(battle, action)
     end)
 
+    -- Урон Герсона (Deltarune Wiki, Hammer of Justice): ceil(78 * max(0, (HP - 30) / 250) + 12)
+    -- от ТЕКУЩЕГО HP Сьюзи, затем её защита по обычным правилам, итог не меньше 5.
+    -- Сверено со вторым видео: 148->116 (32), 66->50 (16), 52->41 (11) при защите 8.
+    Utils.hook(Bullet, "getDamage", function(original, bullet)
+        local susie = Game.battle and Game.battle.party[1]
+        if not susie then return original(bullet) end
+        return Mod.gersonDamage(susie.chara:getHealth())
+    end)
+    Utils.hook(PartyBattler, "calculateDamage", function(original, battler, amount)
+        return math.max(5, original(battler, amount))
+    end)
+
     -- Считаем попадания. PRACTICE: умереть нельзя. HITLESS: первое попадание
     -- заканчивает попытку. ENDLESS / SINGLE: попытка кончается, когда HP на нуле.
     Utils.hook(Battle, "hurt", function(original, battle, ...)
@@ -126,12 +138,20 @@ end
 
 -- Начать бой в режиме mode ("normal", "hitless", "endless", "single", "practice").
 -- index — номер атаки из Mod.ATTACKS для single/practice.
+function Mod.gersonDamage(hp)
+    return math.ceil(78 * math.max(0, (hp - 30) / 250) + 12)
+end
+
 function Mod:startFight(mode, index)
     if self.menu then
         self.menu:remove()
         self.menu = nil
     end
     local attack = index and Mod.ATTACKS[index]
+    -- В оригинале (второе видео, 232.0 с) OKHeal стоит 83% TP: в Kristal цена 85 - used/3,
+    -- то есть Сьюзи к этому бою уже лечила 6 раз. Ставим тот же счётчик.
+    local susie = Game:getPartyMember("susie")
+    if susie and susie:getFlag("healing_used", 0) < 6 then susie:setFlag("healing_used", 6) end
     self.run = {
         mode = mode, hits = 0, runs = 0,
         wave = attack and attack.wave, turn = attack and attack.turn, name = attack and attack.name,

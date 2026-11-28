@@ -16,7 +16,8 @@ function actor:init()
 
     -- Кадры вырезаны из спрайт-листа (номера ячеек в README)
     self.animations = {
-        ["idle"]      = {"idle", 1 / 6, true, frames = {1, 2, 3, 4, 5}},
+        -- Покой как в оригинале: тело (ячейки 137-150) по 0.1 с, ленту рисует GersonHair
+        ["idle"]      = {"idle_body", 1 / 10, true},
         ["hurt"]      = {"hurt", 1, true},
         ["spin"]      = {"spin", 1 / 20, true},       -- вихрь-телепорт
         ["hammer_up"] = {"hammer_up", 1 / 12, true},  -- держит молот над головой (таймер)
@@ -33,6 +34,7 @@ function actor:init()
     -- Смещения: ноги на одном уровне с idle (68x50), по центру
     self.offsets = {
         ["idle"]      = {0, 0},
+        ["idle_body"] = {0, 11},  -- тело без ленты: та же точка, что у idle_1 (68x50)
         ["hurt"]      = {0, 1},
         ["spin"]      = {-8, -10},
         ["hammer_up"] = {-5, -11},
