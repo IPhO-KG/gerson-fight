@@ -58,8 +58,8 @@ function HammerTimer:place()
     else
         local dir = self.spec.from == "left" and 1 or -1
         local x0 = dir == 1 and -half or (SCREEN_WIDTH + half)
-        local x1 = cx - dir * (arena.width / 2)
-        local p = math.max(0, 1 - left / 0.35)
+        local x1 = cx - dir * half
+        local p = MathUtils.clamp(1 - left / 0.35, 0, 1)
         self.x = x0 + (x1 - x0) * p
         self.y = cy
     end
@@ -282,7 +282,7 @@ function ShieldWave:onStart()
     local intro = 0
     if soul and soul.setDormant and self:needsIntro() then
         intro = self:playIntro(soul)
-        self.time = self.time + intro
+        if self.time >= 0 then self.time = self.time + intro end
     end
 
     for _, event in ipairs(self.events) do
@@ -374,7 +374,18 @@ function ShieldWave:slam()
     self:spawnObject(GersonFX.Ring(soul and soul.x or cx, soul and soul.y or cy, 100, 0.33, nil, 12))
 
     if soul then
-        Game.battle:swapSoul(RedSoul(soul.x, soul.y))
+        local red = RedSoul(soul.x, soul.y)
+        Game.battle:swapSoul(red)
+        local side = self.timer_spec and self.timer_spec.from
+        if side == "left" or side == "right" then
+            local distance = side == "left" and 46 or -46
+            local previous = 0
+            self.timer:during(0.16, function(remaining)
+                local offset = distance * (1 - (remaining / 0.16) ^ 2)
+                red:move(offset - previous, 0)
+                previous = offset
+            end)
+        end
     end
 
     -- Ход 10: Герсон остаётся на месте; ход 4: он ушёл вихрем ещё до удара (hide_at)
@@ -388,35 +399,30 @@ end
 -- Наследник переопределяет, чтобы продолжить атаку красной душой
 function ShieldWave:afterSlam() end
 
--- Колонна (первое видео, ход 4: 55.65-56.6 с; ход 10: 159.8-163.4 с): над рамкой белый
--- силуэт Герсона, полоса x0..x1 на всю высоту рамки серая -> белая -> серая (warn с),
--- затем клон ныряет сквозь неё сверху вниз. x0, x1 — абсолютные игровые координаты.
+-- Coordinates are the center of the marked strip. The warning figure
+-- stands just outside the arena; its strike ends inside that same strip.
+function ShieldWave:warnStrike(x, y, angle, width, warn, entry, finish)
+    local arena = Game.battle.arena
+    local dx, dy = math.cos(angle), math.sin(angle)
+    local start_x, start_y = x - dx * entry, y - dy * entry
+    local pose = GersonFX.Double("bullets/gerson/clone_fall", start_x, start_y, 1 / 15)
+    pose:setOrigin(0.5, 0.5)
+    pose.rotation = angle - math.pi / 2
+    self:spawnObject(pose)
+    self:spawnObjectTo(Game.battle.mask, GersonFX.Warn(x, y, arena.width + arena.height, width, angle, warn))
+    self.timer:after(warn * 0.35, function() pose:setWhite(true) end)
+    self.timer:after(warn, function() pose:setWhite(false) end)
+    self.timer:after(warn + 0.06, function()
+        pose:remove()
+        Assets.playSound("rudebuster_swing", 0.7)
+        self:spawnBullet("gerson/dash", start_x, start_y, x + dx * finish, y + dy * finish, angle, width)
+    end)
+end
+
 function ShieldWave:column(x0, x1, warn)
-    warn = warn or 0.25
     local arena = Game.battle.arena
     local _, cy = arena:getCenter()
-    local x = (x0 + x1) / 2
-    local top, bottom = arena:getTop(), arena:getBottom()
-    self:spawnObjectTo(Game.battle.mask, GersonFX.Warn(x, cy, x1 - x0, arena.height, 0, warn))
-    local d = GersonFX.Double("bullets/gerson/clone_fall", x, top - 4, 1 / 15)
-    d:setWhite(true)
-    self:spawnObject(d)
-    -- после белого пика силуэт на 0.1 с становится цветным (8.20 с), затем ныряет
-    self.timer:after(warn, function() d:setWhite(false) end)
-    self.timer:after(warn + 0.1, function()
-        d:remove()
-        Assets.playSound("rudebuster_swing", 0.6)
-        -- Ныряет Герсон вниз головой (спрайт dash, как в 56.13-56.40 с) с лиловым полумесяцем
-        -- слева, без шлейфа; бьёт вся ширина полосы.
-        local _, cy = arena:getCenter()
-        local cres = self:spawnBullet("gerson/dash", x - 26, cy, math.pi / 2, 18, "bullets/gerson/crescent", 0)
-        cres.t, cres.next_ghost, cres.collider = -110, 999, nil
-        cres:fadeOutAndRemove(0.3)
-        local dive = self:spawnBullet("gerson/dash", x, cy, math.pi / 2, 18, "bullets/gerson/dash", 0)
-        dive.t, dive.next_ghost = -110, 999
-        local hw = (x1 - x0) / 2 / 1.5
-        dive.collider = Hitbox(dive, dive.width / 2 - hw, 0, hw * 2, dive.height)
-    end)
+    self:warnStrike((x0 + x1) / 2, cy, math.pi / 2, x1 - x0, warn or 0.25, arena.height / 2 + 76, 6)
 end
 
 function ShieldWave:reappear()

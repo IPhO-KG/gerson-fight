@@ -1,6 +1,6 @@
 -- Rude Buster против Герсона, как в оригинале: Герсон отбивает луч молотом обратно,
 -- Сьюзи отбивает его топором, луч ходит туда-сюда, а в конце Герсон уходит вихрем.
--- Урона нет ни у кого. Описание и стоимость как у обычного Rude Buster из Kristal.
+-- Если пропустить обратный луч, урон получает Сьюзи.
 local spell, super = Class(Spell, "rude_buster")
 
 function spell:init()
@@ -28,21 +28,44 @@ local function beam(red, from_x, from_y, to_x, to_y, after)
     return b
 end
 
--- Подсказка "PRESS Z" (скриншот оригинала): красные буквы на сером полупрозрачном фоне
--- прямо перед Сьюзи, пока отражённый луч подлетает
+-- The visible prompt is also the input window. A tap before it opens leaves
+-- the next tap available, and held menu keys never count as new swings.
 local PressZ = Class(Object)
-function PressZ:init(x, y)
-    Object.init(self, x, y)
+local PROMPT_TEXT = "Z / RETURN"
+local PROMPT_DISTANCE = 200
+
+function PressZ:init(x, y, incoming)
+    Object.init(self, x + 22, y - 22)
+    self.beam = incoming
+    self.target_x, self.target_y = x, y
     self.font = Assets.getFont("main")
     self.layer = BATTLE_LAYERS["top"]
+    self.visible = false
 end
+
+function PressZ:inReach()
+    return self.beam.final_bolt_set or MathUtils.dist(self.beam.x, self.beam.y, self.target_x, self.target_y) <= PROMPT_DISTANCE
+end
+
+function PressZ:press()
+    if self:inReach() then
+        self.accepted = true
+        self.visible = false
+    end
+end
+
+function PressZ:update()
+    self.visible = not self.accepted and self:inReach()
+    Object.update(self)
+end
+
 function PressZ:draw()
-    local w = self.font:getWidth("PRESS Z")
-    Draw.setColor(0.75, 0.75, 0.75, 0.55)
-    love.graphics.rectangle("fill", -3, -3, w * 0.75 + 6, 30)
-    Draw.setColor(1, 0.15, 0.15, 1)
+    local width = self.font:getWidth(PROMPT_TEXT) * 0.7
+    Draw.setColor(0.22, 0.12, 0.14, 0.95)
+    love.graphics.rectangle("fill", -4, -2, width + 8, 25)
+    Draw.setColor(1, 0.65, 0.65, 1)
     love.graphics.setFont(self.font)
-    love.graphics.print("PRESS Z", 0, 0, 0, 0.75, 0.75)
+    love.graphics.print(PROMPT_TEXT, 0, 0, 0, 0.7, 0.7)
     Draw.setColor(1, 1, 1, 1)
 end
 
@@ -50,14 +73,10 @@ function spell:onCast(user, target)
     user:setAnimation("battle/attack")
     local ux, uy = user:getRelativePos(user.width, user.height / 2 - 10, Game.battle)
     local gx, gy = target:getRelativePos(target.width / 2, target.height / 2, Game.battle)
-    local home_x, home_y = target.x, target.y
-
-    -- Как в оригинале: с каждым использованием размен на одну передачу длиннее
     Mod.buster_count = (Mod.buster_count or 0) + 1
-    local exchanges = math.min(Mod.buster_count, 3) -- Wiki: каждое применение +1 отбив, максимум 3
+    local exchanges = math.min(Mod.buster_count, 3)
     local bg = Game.battle.encounter.bg
 
-    -- Герсон отбивает: розовый прицел, поза удара
     local function gersonHits()
         Game.battle:addChild(GersonFX.Ring(gx, gy, 34, 0.3, {1, 0.4, 0.9}))
         target:setAnimation("bat")
@@ -74,9 +93,6 @@ function spell:onCast(user, target)
         Assets.playSound("scytheburst", 0.8)
     end
 
-    -- Окно отбивания: луч ближе этого расстояния до Сьюзи (пикселей)
-    local PARRY_WINDOW = 120
-
     Game.battle.timer:script(function(wait)
         wait(15 / 30)
         if bg then bg:setDim(1) end
@@ -89,26 +105,20 @@ function spell:onCast(user, target)
             while not done do wait() end
             wait(0.12)
 
-            -- Герсон -> Сьюзи: X или Enter в момент подлёта, иначе урон
             done = false
-            local pressed, in_time = false, false
             Assets.playSound("rudebuster_swing", 0.8)
-            local b = beam(false, gx, gy, ux, uy, function() done = true end)
-            local hint
-            while not done do
-                if not hint and not pressed and MathUtils.dist(b.x, b.y, ux, uy) <= PARRY_WINDOW + 40 then
-                    hint = PressZ(ux + 23, uy - 12) -- на скриншоте x 168-268, y 142-173
-                    Game.battle:addChild(hint)
-                end
-                if hint and pressed then hint:remove() end
-                if not pressed and (Input.pressed("confirm") or Input.pressed("cancel")) then
-                    pressed = true
-                    in_time = MathUtils.dist(b.x, b.y, ux, uy) <= PARRY_WINDOW
-                end
-                wait()
-            end
-            if hint then hint:remove() end
-            if in_time then
+            local incoming = beam(false, gx, gy, ux, uy, function() done = true end)
+            incoming.physics.speed = 20
+            incoming.physics.friction = -0.4
+            local hint = PressZ(ux, uy, incoming)
+            Game.battle:addChild(hint)
+            Game.battle.buster_parry = hint
+            while not done do wait() end
+            -- The axe can still catch the beam during its first impact frames.
+            if not hint.accepted then wait(0.11) end
+            Game.battle.buster_parry = nil
+            hint:remove()
+            if hint.accepted then
                 susieHits()
                 wait(0.12)
             else

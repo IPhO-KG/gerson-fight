@@ -1,43 +1,40 @@
--- Рывок Герсона вдоль полосы-предупреждения (диагональ, вертикаль, горизонталь)
+-- The slash and the upside-down landing share a pivot in the source frames.
+-- The hit ends at the marked position; only the landing pose fades there.
 local Dash, super = Class(Bullet)
 
--- (cx, cy) — центр полосы, angle — направление полосы, speed — пикс/кадр
--- texture/rotation: свой спрайт и его поворот (по умолчанию спрайт «молотом вниз»)
-function Dash:init(cx, cy, angle, speed, texture, rotation)
-    self.cx, self.cy, self.angle = cx, cy, angle
-    self.dx, self.dy = math.cos(angle), math.sin(angle)
-    self.t = -240
-    self.next_ghost = -150
-    self.texture = texture or "bullets/gerson/dash"
-    super.init(self, cx + math.cos(angle) * self.t, cy + math.sin(angle) * self.t, self.texture)
-    self:setScale(1.5)
-    self.speed = speed or 28
-    self.rotation = rotation or (angle - math.pi / 2)
-    self.collider = CircleCollider(self, self.width / 2, self.height / 2 + 10, 10)
+function Dash:init(x, y, end_x, end_y, angle, width)
+    super.init(self, x, y, "enemies/gerson/slam_1")
+    self:setOrigin(0.5, 0.625)
+    self:setScale(2)
+    self.rotation = angle - math.pi / 2
+    self.from_x, self.from_y = x, y
+    self.to_x, self.to_y = end_x, end_y
+    self.travel = math.max(1 / 30, MathUtils.dist(x, y, end_x, end_y) / 870)
+    self.age = 0
+    local w = width / self.scale_x
+    self.collider = Hitbox(self, (self.width - w) / 2, self.height - 48, w, 48)
     self.remove_offscreen = false
     self.destroy_on_hit = false
 end
 
 function Dash:update()
-    self.t = self.t + self.speed * DTMULT
-    self.x = self.cx + self.dx * self.t
-    self.y = self.cy + self.dy * self.t
-
-    -- Space the afterimages in world pixels so the trail does not get denser
-    -- when the display refreshes faster.
-    while self.t >= self.next_ghost and self.next_ghost < 150 do
-        local ghost = Sprite(self.texture, self.cx + self.dx * self.next_ghost, self.cy + self.dy * self.next_ghost)
-        ghost:setOrigin(0.5, 0.5)
-        ghost.rotation = self.rotation
-        ghost:setScale(1.5)
-        ghost.alpha = 0.4
-        ghost.layer = self.layer - 1
-        ghost:fadeOutAndRemove(0.2)
-        self.wave:spawnObject(ghost)
-        self.next_ghost = self.next_ghost + 34
+    self.age = self.age + DT
+    if not self.landed then
+        local p = math.min(1, self.age / self.travel)
+        self:setPosition(self.from_x + (self.to_x - self.from_x) * p, self.from_y + (self.to_y - self.from_y) * p)
+        if p == 1 then
+            self.landed = true
+            self:setSprite("enemies/gerson/smash", 1 / 20, false)
+        end
     end
-
-    if self.t > 260 then self:remove() return end
+    if self.landed then
+        local since = self.age - self.travel
+        if since >= 0.05 then
+            self.collider, self.can_graze = nil, false
+            self.alpha = math.max(0, 1 - (since - 0.05) / 0.22)
+        end
+        if self.alpha == 0 then self:remove() return end
+    end
     super.update(self)
 end
 

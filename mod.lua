@@ -215,6 +215,11 @@ end
 -- C в бою (кроме NORMAL) выходит в меню. Пока открыто меню, клавиши не доходят до пустого мира.
 function Mod:onKeyPressed(key, is_repeat)
     if self.menu then return true end
+    local parry = Game.battle and Game.battle.buster_parry
+    if parry and (Input.is("confirm", key) or key == "return" or key == "kpenter" or Input.is("cancel", key)) then
+        if not is_repeat then parry:press() end
+        return true
+    end
     if self.run and Game.battle and Input.is("menu", key) then
         self:finishRun(nil)
         return true

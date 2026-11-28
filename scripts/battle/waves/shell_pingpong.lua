@@ -23,7 +23,7 @@ function PingEllipse:update()
 end
 function PingEllipse:draw()
     local p = self.t / self.life
-    local k = 1 + 2.3 * p
+    local k = 1 + 0.8 * p
     love.graphics.setLineWidth(math.max(1, 8 * (1 - p)))
     Draw.setColor(0.6, 0.6, 0.6, 1 - p * p)
     love.graphics.ellipse("line", 0, 0, self.rx * k, self.ry * k)
@@ -193,7 +193,7 @@ function ShellPingPong:startDunk(shell, cx, cy, diff)
     self.timer:after(T(10.74), function()
         self:spawnObject(smasher)
         Assets.playSound("rudebuster_swing", 0.7)
-        for k, r in ipairs({{60, 18}, {115, 34}}) do
+        for k, r in ipairs({{52, 16}, {82, 25}}) do
             self:spawnObject(PingEllipse(fx, 110 + oy, r[1], r[2], 0.36 + 0.04 * k))
         end
     end)
@@ -229,7 +229,7 @@ function ShellPingPong:startDunk(shell, cx, cy, diff)
         for i = -3, 3 do
             local st = Sprite("bullets/gerson/star", cx + i * 9, bottom - 8)
             st:setOrigin(0.5, 0.5)
-            st:setScale(2)
+            st:setScale(1)
             st:setColor(0.55, 0.55, 0.55)
             st.layer = BATTLE_LAYERS["above_bullets"]
             st.physics.speed_y = -1.5
@@ -239,12 +239,12 @@ function ShellPingPong:startDunk(shell, cx, cy, diff)
     end)
     self.timer:after(T(11.10), function()
         smasher:remove()
-        self:spawnObject(GersonFX.Ring(cx, bottom, 100, 0.4, {1, 1, 1}, 10))
+        self:spawnObject(GersonFX.Ring(cx, bottom, 81, 0.32, {1, 1, 1}, 7))
         -- белые облака у дна по обе стороны (скриншот: светлые клубы, слева и справа)
         for _, dir in ipairs({-1, -1, -1, -1, 1, 1, 1, 1}) do
             local puff = Sprite("effects/gerson/smoke", cx + dir * MathUtils.random(20, 95), bottom - MathUtils.random(-6, 12))
             puff:setOrigin(0.5, 0.77) -- в кадре облако занимает только нижние строки 24-44
-            puff:setScale(4 * dir, 4)
+            puff:setScale(2.6 * dir, 2.6)
             local c = MathUtils.random(0.8, 1)
             puff:setColor(c, c, c)
             puff:play(0.12, false, function() puff:remove() end)

@@ -1,14 +1,14 @@
 -- Крутящийся двуглавый молот для «фонтана молотов»: летит по дуге с гравитацией
 local MiniHammer, super = Class(Bullet)
 
-function MiniHammer:init(x, y, vx, vy, gravity)
+function MiniHammer:init(x, y, vx, vy, gravity, scale)
     super.init(self, x, y, "bullets/gerson/minihammer")
-    self:setScale(1.5)
+    self:setScale(scale)
     self.x0, self.y0 = x, y
     self.vx, self.vy, self.gravity = vx, vy, gravity or 0.25
     self.age = 0
     self.initial_rotation = MathUtils.angle(0, 0, vx, vy) + math.pi / 2
-    self.spin = MathUtils.random(0.05, 0.12) * (vx < 0 and -1 or 1)
+    self.spin = MathUtils.random(0.14, 0.21) * (vx < 0 and -1 or 1)
     self.rotation = self.initial_rotation
     self.collider = CircleCollider(self, self.width / 2, self.height / 2, 6)
     self.remove_offscreen = false

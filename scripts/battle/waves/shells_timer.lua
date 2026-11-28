@@ -8,7 +8,7 @@ local ShellsTimer, super = Class(ShieldWave)
 function ShellsTimer:init()
     super.init(self)
     self.lead = -0.51 -- рамка в Kristal появляется раньше старта волны
-    self.time = 10.27
+    self.time = -1
     self:octagonAt(0)
     self:shellB(1.30, 6, 0.55, 1.25, 215) -- U, второй удар через 1.25 с, вершина 215
     self:shellB(1.77, 4, 0.75, 1.26, 208) -- L, второй удар через 1.26 с, вершина 208
@@ -28,11 +28,7 @@ function ShellsTimer:sweep(side, warn_time)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
     local y = cy + side * arena.height / 4
-    self:spawnObjectTo(Game.battle.mask, GersonFX.Warn(cx, y, arena.width, arena.height / 2, 0, warn_time))
-    self.timer:after(warn_time, function()
-        Assets.playSound("rudebuster_swing", 0.7)
-        self:spawnBullet("gerson/dash", cx, y, math.pi, 30, "enemies/gerson/dash_2", 0)
-    end)
+    self:warnStrike(cx, y, math.pi, arena.height / 2, warn_time, arena.width / 2 + 76, 0)
 end
 
 function ShellsTimer:afterSlam()
@@ -40,7 +36,17 @@ function ShellsTimer:afterSlam()
         self.timer:after(c[1] - 3.75, function() self:column(c[2], c[3], 0.25) end)
     end
     -- нижняя полоса белеет, клон проносится по низу справа налево (164.6-164.8 с)
-    self.timer:after(8.77 - 3.75, function() self:sweep(1, 0.2) end)
+    self.timer:after(8.13 - 3.75, function()
+        local arena = Game.battle.arena
+        local cx = arena:getCenter()
+        for _, side in ipairs({-1, 1}) do
+            local double = GersonFX.Double("bullets/gerson/clone_fall", cx + side * 38, arena:getTop() - 4, 1 / 15)
+            self:spawnObject(double)
+            self.timer:after(1.12, function() double:fadeOutAndRemove(0.22) end)
+        end
+    end)
+    self.timer:after(8.77 - 3.75, function() self:sweep(1, 0.26) end)
+    self.timer:after(10.27 - 3.75, function() self:setFinished() end)
 end
 
 return ShellsTimer

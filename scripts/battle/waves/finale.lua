@@ -6,37 +6,29 @@ local Finale, super = Class(ShieldWave)
 
 function Finale:init()
     super.init(self)
-    self.time = 16
+    self.time = -1
     self:octagonAt(0)
     self:stream(0, 6.6, {gap = 0.38, yellow = 0.3, shells = 0.6, dirs = {0, 1, 2, 3, 4, 5, 6, 7}})
     self.timer_time = 7.8
+    self.timer_spec = {from = "left", appear = 0.35}
 end
 
-local ANGLES = {math.pi / 4, -math.pi / 4, math.pi / 2, 0, -math.pi / 4, math.pi / 2, math.pi / 4, 0}
+-- Seconds after the side impact, direction (in eighth turns), lane offset.
+-- The first pass visits each side; the last few warnings overlap in pairs.
+local STRIKES = {
+    {0.42, 3, 0}, {0.93, 2, -18}, {1.46, 1, 22}, {1.96, 0, 4},
+    {2.46, 7, 12}, {2.97, 6, -18}, {3.46, 5, 14}, {3.97, 4, -16},
+    {4.35, 3, 25}, {4.52, 1, -24}, {5.00, 7, 0}, {5.20, 6, 20},
+    {5.52, 5, 22}, {5.70, 4, -15}, {6.00, 2, -12},
+}
 
--- Полоса и рывок вдоль неё. offset сдвигает полосу поперёк.
-function Finale:band(angle, offset, warn_time)
-    local cx, cy = Game.battle.arena:getCenter()
-    local x = cx - math.sin(angle) * offset
-    local y = cy + math.cos(angle) * offset
-    self:spawnObjectTo(Game.battle.mask, GersonFX.Warn(x, y, 400, 58, angle, warn_time))
-
-    -- Белый силуэт за краем, откуда начнётся рывок
-    local sx, sy = x - math.cos(angle) * 170, y - math.sin(angle) * 170
-    local d = GersonFX.Double("bullets/gerson/dash", sx, sy)
-    d:setOrigin(0.5, 0.5)
-    d:setScale(1.5)
-    d.rotation = angle - math.pi / 2
-    d:setWhite(true)
-    d.alpha = 0
-    self:spawnObject(d)
-    self.timer:tween(0.15, d, {alpha = 1})
-
-    self.timer:after(warn_time, function()
-        d:remove()
-        Assets.playSound("rudebuster_swing", 0.7)
-        self:spawnBullet("gerson/dash", x, y, angle, 32)
-    end)
+function Finale:band(direction, offset)
+    local arena = Game.battle.arena
+    local cx, cy = arena:getCenter()
+    local a = direction * math.pi / 4
+    local dx, dy = math.cos(a), math.sin(a)
+    local edge = arena.width / (2 * math.max(math.abs(dx), math.abs(dy)))
+    self:warnStrike(cx - dy * offset, cy + dx * offset, a, 53, 0.30, edge + 68, 0)
 end
 
 -- Кольцо из 8 клонов вокруг арены. Это зрелище, а не удар: в оригинале оно
@@ -64,27 +56,26 @@ function Finale:ring()
         for _, d in ipairs(doubles) do
             self.timer:tween(0.15, d, {x = cx, y = cy}, "in-quad", function() d:fadeOutAndRemove(0.2) end)
         end
-        self:spawnObject(GersonFX.Ring(cx, cy, 140, 0.5))
+        local spin = GersonFX.Double("enemies/gerson/spin", cx, cy, 1 / 30)
+        spin:setOrigin(0.5, 0.5)
+        self:spawnObject(spin)
+        spin:fadeOutAndRemove(0.22)
     end)
 end
 
 function Finale:afterSlam()
-    self.timer:script(function(wait)
-        wait(0.7)
-        for i, angle in ipairs(ANGLES) do
-            self:band(angle, (i % 2 == 0) and 30 or -30, 0.55)
-            wait(0.6)
-        end
-        wait(0.3)
-        self:ring()
-        wait(2)
-        -- Герсон возвращается и поднимает молот
+    for _, strike in ipairs(STRIKES) do
+        self.timer:after(strike[1], function() self:band(strike[2], strike[3]) end)
+    end
+    self.timer:after(6.98, function() self:ring() end)
+    self.timer:after(8.64, function()
         local gerson = self:getAttackers()[1]
         if gerson then
-            GersonFX.restoreGerson(self, gerson)
-            gerson:setAnimation("hammer_up")
+            self:reappear()
+            self.timer:after(0.18, function() gerson:setAnimation("hammer_up") end)
         end
     end)
+    self.timer:after(10.20, function() self:setFinished() end)
 end
 
 return Finale

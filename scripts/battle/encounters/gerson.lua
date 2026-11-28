@@ -9,6 +9,7 @@ function GersonEncounter:init()
     self.music = Assets.getMusicPath("gerson") and "gerson" or "battle"
 
     self.background = true
+    self.default_xactions = false  -- Susie's two spells are the whole MAGIC menu here.
 
     -- Положение как в оригинале: на 20 px левее и на 36 ниже стандартного (550, 200)
     -- (корреляция силуэта Герсона в первом видее, 9.5 с)
@@ -99,12 +100,14 @@ end
 -- и дразнит, Сьюзи бьёт серпом, экран уходит в белое.
 function GersonEncounter:startFinale(gerson)
     local cutscene = Game.battle:startCutscene(function(cutscene)
+        Game.battle:setSelectedParty()
         Game.battle.battle_ui:clearEncounterText()
         local susie = cutscene:getCharacter("susie")
         gerson:setAnimation("idle")
         local D = modRequire("scripts.data.gerson_dialogue")
-        for _, line in ipairs(D.ending) do -- запись 1080p, 455.7-464.3
-            cutscene:battlerText(susie, line[2], {right = true})
+        local bx, by = susie.sprite:getRelativePos(susie.sprite.width, susie.sprite.height / 2, Game.battle)
+        for _, line in ipairs(D.ending) do
+            cutscene:battlerText(susie, line[2], {right = true, x = bx + 38, y = by})
         end
 
         -- Выстрел Сьюзи пролетает над Герсоном

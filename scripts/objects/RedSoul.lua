@@ -2,9 +2,7 @@ local RedSoul, super = Class(Soul)
 
 function RedSoul:init(x, y, color)
     super.init(self, x, y, color)
-    -- DEVICE_KNIGHT's normal heart travels 4 pixels per axis per 30 Hz tick.
-    -- Kristal also halves this speed while X or Shift is held.
-    self.speed = 4
+    self.speed = 5  -- 150 game pixels per second on either axis.
     self.allow_focus = not Input.down("cancel")
     self:setExactPosition(x, y)
 end
