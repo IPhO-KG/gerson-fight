@@ -48,3 +48,19 @@ Retold in my own words, with numbers. Check against the videos (notes/video2.md)
 20   series of cyan shells with arrows between them (no video)
 21   finale: cyan, green, cyan and a fast red shell (5 hits), green shell, hammer from the left;
      then Gerson slashes the board counter-clockwise from the top right, stay near the center = finale
+
+## Progress on copying (video 1 = no-hit, frames /home/claude/v1f/%05d.jpg = crop 480x360 x80, 0.75 scale)
+Start times of the turns in video 1 (frame appears): T1 5.77, T2 17.70, T3 31.90, T4 47.40, T5 61.17 (attack 7),
+T6 83.30 (8), T7 100.60, T8 118.60, T9 139.37, T10 155.63, T11 175.03 (13), T12 192.17 (14), T13 215.07 (15), T14 238.17 (21).
+In video 1 attack 16 is skipped (enough stars). Attack 16 only in video 2: 416.167 (frames /home/claude/v2f).
+
+- Attack 15: DONE (shells_storm.lua + cyanshell.lua), blocks match to 0.07 s, positions to 5-7 px.
+- Attack 16: shells interleaved in 45° steps, hits roughly: R 4.6, UR 5.1, U 5.67, UL 6.07, L 6.53, D 7.6;
+  DR 8.8, R 9.25, UR 9.6, UR 9.9, U 10.25, UL 10.67, L 11.3, DL 11.8; arrows from above 12.1-12.3, then a hammer from above.
+  Green shells from L (1.70, back ~2.85) and R (2.57, back ~3.7). NOT DONE.
+- Attack 7 (ping-pong): Gerson flashes green (0.8-1.0), whirl, hit from the right ~1.3; the shell flies in straight lines,
+  bounces off the corners/walls of the box, leaves a trail of stars that stay put (danger), Gerson as a whirl on the other
+  side hits it back with a crescent (~2.2 bottom-left, ~3.6 right, ~4.4 bottom-left, 6.4 left, 7.0-7.4 right, 8.2 left, 9.0 right).
+  9.2 jump up, 10.2 dive into the box, 10.4 white ring at the bottom + smoke at the sides, 10.8-12.8 star fountain from below, 13.0 end.
+  The shell is white-and-green like the stars: a plain tracker gets confused. NOT DONE (needs per-frame annotation).
+- Attacks 13, 21: NOT DONE. Attacks 17-20: no video, only the Wiki description.
