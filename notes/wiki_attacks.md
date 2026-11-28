@@ -83,3 +83,8 @@ DONE: 7 (shell_pingpong.lua), 13 (clone_rows.lua). NEXT: 21 finale (433.43), 12 
   small (~18 px) until ~8.4 s, then ~26 px, then giant hammers.
 - Rude Buster: "PRESS Z" label (red on grey) in front of Susie while the reflected beam comes in.
 - Sounds: Kristal has no Gerson laugh/voice; YouTube is blocked from the workspace -> need the files from the user.
+- v1.11.2 ping-pong: 2nd original video (09.51.02, offset +4.35 s): same bat times, Gerson at other spots (x 158..495).
+  Shell flies at the 1080p segment speed (327,314,343,434,438,311,285,268 px/s) toward the soul, lingers ~0.3 s at
+  top/bottom wall bounces (7.2-7.5, 8.0-8.33, 12.47-12.7 s), batter appears where the shell is at the bat time.
+  Finale from 1080p 9.90-11.17 s: leap (sheet frames) up, slam/smash down, 2 grey ellipses, shell dunked with green trail,
+  white ring R~75-100 + white clouds at the box bottom. Sprites leap_1-3, slam_1, smash_1-3 cut from the user's sheet.
