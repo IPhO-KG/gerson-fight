@@ -18,11 +18,21 @@ function spell:getCastMessage(user, target)
     return "* " .. user.chara:getName() .. " used " .. self:getCastName() .. "!"
 end
 
-local function beam(red, from_x, from_y, to_x, to_y, after)
-    local b = RudeBusterBeam(red, from_x, from_y, to_x, to_y, function()
-        if after then after() end
-        after = nil
-    end)
+-- A caught beam stays on the hammer. Kristal's normal hit would burst across
+-- the whole pose before the return swing.
+local HammerBeam, beam_super = Class(RudeBusterBeam)
+
+function HammerBeam:update()
+    if MathUtils.dist(self.x, self.y, self.target_x, self.target_y) <= 40 then
+        self.caught = true
+        self:remove()
+        return
+    end
+    beam_super.update(self)
+end
+
+local function beam(beam_type, from_x, from_y, to_x, to_y, after)
+    local b = beam_type(false, from_x, from_y, to_x, to_y, after)
     b.layer = BATTLE_LAYERS["above_ui"]
     Game.battle:addChild(b)
     return b
@@ -70,21 +80,14 @@ function PressZ:draw()
 end
 
 function spell:onCast(user, target)
-    user:setAnimation("battle/attack")
+    user:setAnimation("battle/rude_buster")
     local ux, uy = user:getRelativePos(user.width, user.height / 2 - 10, Game.battle)
-    local gx, gy = target:getRelativePos(target.width / 2, target.height / 2, Game.battle)
+    local face_x, face_y = target:getRelativePos(-24, 15, Game.battle)
+    local gx, gy = target:getRelativePos(25, 19, Game.battle)
     Mod.buster_count = (Mod.buster_count or 0) + 1
     local exchanges = math.min(Mod.buster_count, 3)
     local bg = Game.battle.encounter.bg
 
-    local function gersonHits()
-        Game.battle:addChild(GersonFX.Ring(gx, gy, 34, 0.3, {1, 0.4, 0.9}))
-        target:setAnimation("bat")
-        target:flash()
-        Assets.playSound("bump", 1)
-        Assets.playSound("rudebuster_swing", 0.6)
-        Game.battle:shakeCamera(2)
-    end
     -- Сьюзи блокирует белой вспышкой и отбивает топором
     local function susieHits()
         Game.battle:addChild(GersonFX.Ring(ux, uy, 40, 0.25))
@@ -98,16 +101,30 @@ function spell:onCast(user, target)
         if bg then bg:setDim(1) end
         local failed = false
         for _ = 1, exchanges do
-            -- Сьюзи -> Герсон: он отбивает
-            local done = false
             Assets.playSound("rudebuster_swing", 0.8)
-            beam(false, ux, uy, gx, gy, function() gersonHits() done = true end)
-            while not done do wait() end
-            wait(0.12)
+            local outbound = beam(HammerBeam, ux, uy, face_x, face_y)
+            while not outbound.caught and MathUtils.dist(outbound.x, outbound.y, face_x, face_y) > 235 do wait() end
+            target:setAnimation("buster_ready")
+            while not outbound.caught do wait() end
+            target:setAnimation("buster_catch")
+            Assets.playSound("bump", 0.8)
+            Game.battle:shakeCamera(2, 1)
+            Game.battle:addChild(GersonFX.Ring(face_x + 20, face_y - 12, 22, 0.15, {1, 0.72, 0.88}, 2))
+            -- The crescent compresses against the face of the hammer while he braces it.
+            local charge = Sprite("effects/gerson/buster_charge", -24, 15)
+            charge:setOrigin(0.5, 0.5)
+            charge:setScale(0.24, 0.48)
+            charge.rotation = -0.30
+            charge:play(1 / 15, true)
+            charge.layer = 2
+            target:addChild(charge)
+            wait(12 / 30)
+            charge:remove()
 
-            done = false
+            local done = false
+            target:setAnimation("buster_return")
             Assets.playSound("rudebuster_swing", 0.8)
-            local incoming = beam(false, gx, gy, ux, uy, function() done = true end)
+            local incoming = beam(RudeBusterBeam, face_x, face_y, ux, uy, function() done = true end)
             incoming.physics.speed = 20
             incoming.physics.friction = -0.4
             local hint = PressZ(ux, uy, incoming)
@@ -140,21 +157,24 @@ function spell:onCast(user, target)
             return
         end
 
-        -- Последний луч (запись 6468f8fe, 5.4-6.9 с): луч врезается в Герсона, он крутится
-        -- вихрем (5.7-5.9), потом жонглирует молотом, а над головой по одной зажигаются
-        -- звёзды впечатления (6.4, 6.5, 6.6...). Надписи MISS нет.
-        local done = false
+        -- The last crescent flies through the spin and off the right edge.
         Assets.playSound("rudebuster_swing", 0.8)
-        beam(false, ux, uy, gx, gy, function() done = true end)
-        while not done do wait() end
-        target:setAnimation("spin")
+        local exit_x = SCREEN_WIDTH * 3
+        local exit_y = uy + (gy - uy) * (exit_x - ux) / (gx - ux)
+        local last = beam(RudeBusterBeam, ux, uy, exit_x, exit_y)
+        last.rotation = MathUtils.angle(ux, uy, gx, gy)
+        while last.x < gx - 48 do wait() end
+        target:setAnimation("buster_spin")
         Assets.playSound("rudebuster_hit", 0.8)
         if bg then bg:setDim(0) end
-        wait(0.3)
-        target:setAnimation("juggle")
-        wait(0.3)
-        GersonStars.add(8, {stagger = 0.1, hold = 0.6}) -- над головой по одной каждые 0.1 с (6.4, 6.5, 6.6...)
-        wait(1.0)
+        wait(10 / 30)
+        last:remove()
+        target:setAnimation("buster_twirl")
+        wait(0.48)
+        GersonStars.add(8, {stagger = 0.1, hold = 0.6})
+        wait(0.42)
+        target:setAnimation("buster_rest")
+        wait(0.52)
         target:setAnimation("idle")
         user:setAnimation("battle/idle")
         Game.battle:finishAction()

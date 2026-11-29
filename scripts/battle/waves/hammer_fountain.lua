@@ -1,5 +1,4 @@
--- A spread opens while rising and falls across the tilted arena. Later throws
--- use the same rotating hammer, with more space between the larger heads.
+-- Two sizes of spinning hammers fan out over the diamond before the overhead throw.
 local HammerFountain, super = Class(Wave)
 local GRAVITY = 0.86
 -- Landing points relative to the idle position. Gerson throws even in mid-air.
@@ -73,7 +72,7 @@ function HammerFountain:onStart()
         local current = beat
         local large = at >= 7.9
         self.timer:after(at, function()
-            self:releaseVolley(gerson, current, large and count - 1 or count, large and 1.85 or 1.26)
+            self:releaseVolley(gerson, current, large and count - 1 or count, large and 2.25 or 1.5)
         end)
         at = at + (large and 0.40 or 0.34) + MathUtils.random(-0.04, 0.04)
         beat = beat + 1
@@ -82,8 +81,13 @@ function HammerFountain:onStart()
         self.timer:after(t, function() gerson:flash(nil, 0, 0, nil, {0.32, 1, 0.25}) end)
     end
     self.timer:after(10.18, function() gerson:setAnimation("throw") end)
-    self.timer:after(10.47, function() self:releaseVolley(gerson, beat, later and 3 or 2, 2.1) end)
-    self.timer:after(11.05, function() gerson:setAnimation("hammer_up") end)
+    self.timer:after(10.47, function()
+        local x, y = gerson.sprite:getRelativePos(22, 12, Game.battle)
+        local cx, cy = Game.battle.arena:getCenter()
+        self:spawnBullet("gerson/finalhammer", x, y, cx, cy)
+        Assets.playSound("heavyswing", 0.9, 0.75)
+    end)
+    self.timer:after(11.16, function() gerson:setAnimation("buster_twirl") end)
     self.timer:after(12.35, function()
         gerson:setAnimation("spin")
         self.timer:tween(0.35, gerson, {x = self.gerson_home[1], y = self.gerson_home[2]}, "out-quad")

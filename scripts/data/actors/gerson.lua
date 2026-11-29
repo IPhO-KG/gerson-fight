@@ -30,6 +30,12 @@ function actor:init()
         ["land"]      = {"land", 1 / 12, false},
         ["swing"]     = {"swing", 1 / 10, false},
         ["dodge"]     = {"evade", 1 / 24, false},          -- уворот от удара Сьюзи
+        ["buster_ready"]   = {"buster_guard", 1 / 15, false, frames = {1, 2, 3}},
+        ["buster_catch"]   = {"buster_guard", 1 / 15, true, frames = {4, 5}},
+        ["buster_return"]  = {"buster_guard", 1 / 15, false, frames = {6, 7, "8*4"}, next = "idle"},
+        ["buster_spin"]    = {"spin", 1 / 15, true, frames = {1, 2}, offset = {-17, -14}},
+        ["buster_twirl"]   = {"throw", 1 / 15, true, frames = {10, 11, 12, 13}, offset = {-21, -27}},
+        ["buster_rest"]    = {"throw", 1, false, frames = {11}, offset = {-21, -27}},
     }
 
     -- Смещения: ноги на одном уровне с idle (68x50), по центру
@@ -47,7 +53,14 @@ function actor:init()
         ["land"]      = {-6, -22},
         ["swing"]     = {-13, -44},
         ["evade"]     = {9, -54},
+        ["buster_guard"] = {-24, -25},
     }
+end
+
+-- The spin and twirl share textures with other attacks but pivot around
+-- Gerson's planted foot here. ActorSprite clears the override on its next pose.
+function actor:onSetAnimation(sprite, anim)
+    if anim.offset then sprite.force_offset = anim.offset end
 end
 
 -- The recording repeats one syllable about every tenth of a second. Let it
