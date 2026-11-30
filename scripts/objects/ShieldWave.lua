@@ -159,8 +159,8 @@ end
 
 -- Панцирь с поворотом на 90° против часовой после каждого блока (атака 15).
 -- hits: { {t, dir}, ... } — все удары по порядку (время от начала атаки, сторона).
-function ShieldWave:cyan(flight, hits)
-    table.insert(self.events, {t = hits[1][1], kind = "cyan", dir = hits[1][2], flight = flight, hits = hits})
+function ShieldWave:cyan(flight, hits, options)
+    table.insert(self.events, {t = hits[1][1], kind = "cyan", dir = hits[1][2], flight = flight, hits = hits, options = options})
 end
 
 function ShieldWave:shell(t, dir, sweep, speed)
@@ -219,7 +219,7 @@ function ShieldWave:fire(event)
         for i = 2, #event.hits do
             table.insert(rest, {(event.hits[i][1] - event.hits[i - 1][1]) / diff, dirAngle(event.hits[i][2])})
         end
-        self:spawnBullet("gerson/cyanshell", angle, event.flight_left, event.start, rest)
+        self:spawnBullet("gerson/cyanshell", angle, event.flight_left, event.start, rest, event.options)
     elseif event.kind == "shellB" then
         self:spawnBullet("gerson/greenshell", angle, nil, 0,
             {flight = event.flight_left, start = event.start, back = event.back, apex = event.apex})

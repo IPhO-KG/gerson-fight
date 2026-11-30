@@ -70,11 +70,12 @@ end
 local Warn, warn_super = Class(Object)
 GersonFX.Warn = Warn
 
-function Warn:init(x, y, w, h, rotation, life)
+function Warn:init(x, y, w, h, rotation, life, brighten)
     warn_super.init(self, x, y)
     self.w, self.h = w, h
     self.rotation = rotation or 0
     self.life, self.max_life = life, life
+    self.brighten = brighten
 end
 
 function Warn:update()
@@ -86,7 +87,7 @@ end
 -- В оригинале полоса серая -> белая -> серая (первое видео 55.80 серая, 55.87-55.93 белая, 56.0 серая)
 function Warn:draw()
     local p = 1 - self.life / self.max_life
-    local l = 0.45 + 0.55 * math.sin(math.pi * p)
+    local l = self.brighten and p or (0.45 + 0.55 * math.sin(math.pi * p))
     Draw.setColor(l, l, l, 1)
     love.graphics.rectangle("fill", -self.w / 2, -self.h / 2, self.w, self.h)
     Draw.setColor(1, 1, 1, 1)

@@ -19,6 +19,7 @@ function actor:init()
     self.animations = {
         -- Покой как в оригинале: тело (ячейки 137-150) по 0.1 с, ленту рисует GersonHair
         ["idle"]      = {"idle_body", 1 / 10, true},
+        ["finale_hit"] = {"finale_hit", 1, false},
         ["hurt"]      = {"hurt", 1, true},
         ["spin"]      = {"spin", 1 / 20, true},       -- вихрь-телепорт
         ["hammer_up"] = {"hammer_up", 1 / 12, true},  -- держит молот над головой (таймер)
@@ -43,6 +44,7 @@ function actor:init()
         ["idle"]      = {0, 0},
         ["idle_body"] = {0, 11},  -- тело без ленты: та же точка, что у idle_1 (68x50)
         ["hurt"]      = {0, 1},
+        ["finale_hit"] = {0, 6},
         ["spin"]      = {-8, -10},
         ["hammer_up"] = {-5, -11},
         ["bat"]       = {-14, -20},

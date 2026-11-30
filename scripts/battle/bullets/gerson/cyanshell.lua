@@ -12,16 +12,19 @@ local HIT, APEX, HOLD = 45, 169, 2 / 30
 
 -- angle: сторона первого удара; flight: секунд до первого удара; start: расстояние старта;
 -- hits: список {dt, angle} — следующие удары (dt от предыдущего удара)
-function CyanShell:init(angle, flight, start, hits)
+function CyanShell:init(angle, flight, start, hits, options)
     local soul = Game.battle.soul
     self.cx, self.cy = soul.x, soul.y
     self.angle = angle
     self.dist = start
     self.speed = (start - HIT) / math.max(1, flight * 30)
     self.hits = hits or {}
+    self.apex = options and options.apex or APEX
+    self.ranked = options and options.ranked
     self.next_hit = 1
     super.init(self, 0, 0)
     self:setSprite("bullets/gerson/shell", 1 / 30, true)
+    self:setShellRank(#self.hits + 1)
     self:setScale(0.75)
     self.is_green = true
     self.collider = CircleCollider(self, self.width / 2, self.height / 2, 6)
@@ -29,6 +32,25 @@ function CyanShell:init(angle, flight, start, hits)
     self.remove_offscreen = false
     self.state = "in"
     self:updatePosition()
+end
+
+-- Only the green enamel changes color. The shell's metal rim, underside and
+-- outlines keep their native colors throughout the spin.
+local RANK_COLORS = {
+    [3] = {0, 0.94, 0.82}, [4] = {0.76, 0.19, 0.91}, [5] = {0.98, 0.06, 0.14},
+}
+
+function CyanShell:setShellRank(rank)
+    if not self.ranked then return end
+    self.tint = RANK_COLORS[rank]
+    if rank == 1 then self:setSprite("bullets/gerson/shell_yellow", 1 / 30, true) end
+end
+
+function CyanShell:draw()
+    if not self.tint then return super.draw(self) end
+    Draw.pushShader("gerson_shell_rank", {enamel = self.tint})
+    super.draw(self)
+    Draw.popShader()
 end
 
 function CyanShell:updatePosition()
@@ -41,8 +63,13 @@ function CyanShell:onHit()
     if soul.blocks and soul:blocks(self.angle) then
         soul:onBlock()
         Assets.playSound("bump", 0.6)
-        self:setSprite("bullets/gerson/shell_yellow", 1 / 30, true)
         local nxt = self.hits[self.next_hit]
+        if self.ranked then
+            if not nxt then self:remove() return true end
+            self:setShellRank(#self.hits - self.next_hit + 1)
+        else
+            self:setSprite("bullets/gerson/shell_yellow", 1 / 30, true)
+        end
         if nxt then
             self.next_hit = self.next_hit + 1
             self.state = "arc"
@@ -78,7 +105,7 @@ function CyanShell:update()
         self.arc_t = self.arc_t + DT
         local p = math.max(0, math.min(1, (self.arc_t - HOLD) / (self.arc_len - HOLD)))
         self.angle = self.arc_from + self.arc_delta * p
-        self.dist = HIT + (APEX - HIT) * math.sin(math.pi * p)
+        self.dist = HIT + (self.apex - HIT) * math.sin(math.pi * p)
         if self.arc_t >= self.arc_len then
             self.dist = HIT
             self:onHit()

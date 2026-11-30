@@ -21,10 +21,11 @@ end
 function GersonHair:update()
     super.update(self)
     local body = self.parent
-    local on = body and body.anim == "idle"
+    local hit = body and body.anim == "finale_hit"
+    local on = body and (body.anim == "idle" or hit)
     self.visible = on and true or false
     if on then
-        local eye = EYE_Y[body.frame or 1] or 12
+        local eye = hit and 13 or EYE_Y[body.frame or 1] or 12
         self.x = self.base_x
         self.y = self.base_y + (eye - 12)
     end

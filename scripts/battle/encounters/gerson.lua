@@ -96,58 +96,70 @@ function GersonEncounter:getDialogueCutscene()
     end
 end
 
--- Финал как в оригинале: Сьюзи стреляет маленьким снарядом, Герсон уворачивается
--- и дразнит, Сьюзи бьёт серпом, экран уходит в белое.
+-- After the last dodge Susie charges a small shot. Her axe lands a separate
+-- hit on Gerson only after his reply has been advanced.
 function GersonEncounter:startFinale(gerson)
     local cutscene = Game.battle:startCutscene(function(cutscene)
-        Game.battle:setSelectedParty()
-        Game.battle.battle_ui:clearEncounterText()
+        local battle = Game.battle
+        battle:setSelectedParty()
+        battle.battle_ui:clearEncounterText()
         local susie = cutscene:getCharacter("susie")
+        susie:setAnimation("battle/idle")
         gerson:setAnimation("idle")
-        local D = modRequire("scripts.data.gerson_dialogue")
-        local bx, by = susie.sprite:getRelativePos(susie.sprite.width, susie.sprite.height / 2, Game.battle)
-        for _, line in ipairs(D.ending) do
-            cutscene:battlerText(susie, line[2], {right = true, x = bx + 38, y = by})
-        end
+        local dialogue = modRequire("scripts.data.gerson_dialogue")
+        local bounds_x, bounds_y = susie.sprite:getRelativePos(susie.sprite.width, susie.sprite.height / 2, battle)
+        local bubble = {right = true, x = bounds_x + 38, y = bounds_y}
+        local ox, oy = susie.actor:getOffset("battle/idle")
 
-        -- Выстрел Сьюзи пролетает над Герсоном
-        susie:setAnimation("battle/attack")
+        cutscene:wait(0.30)
+        cutscene:battlerText(susie, dialogue.ending[1][2], bubble)
+        cutscene:battlerText(susie, dialogue.ending[2][2], bubble)
+        susie.sprite:setCustomSprite("effects/gerson/final_focus", ox, oy)
+        cutscene:wait(0.28)
+        local reading = cutscene:battlerText(susie, dialogue.ending[3][2],
+            {right = true, x = bubble.x, y = bubble.y, wait = false})
+        cutscene:wait(0.50)
+        susie.sprite:setCustomSprite("effects/gerson/final_charge", ox, oy)
+        cutscene:wait(reading)
+        cutscene:battlerText(susie, dialogue.ending[4][2], bubble)
+
+        susie.sprite:setCustomSprite("effects/gerson/final_cast", ox, oy)
+        susie.sprite:play(2 / 30, true)
         Assets.playSound("rudebuster_swing", 0.6)
-        local sx, sy = susie:getRelativePos(susie.width, susie.height / 2, Game.battle)
+        cutscene:wait(3 / 30)
+        local sx, sy = susie.sprite:getRelativePos(59, 20, battle)
         local bolt = Sprite("effects/gerson/final_bolt", sx, sy)
         bolt:setOrigin(0.5, 0.5)
         bolt:setScale(2)
         bolt.layer = BATTLE_LAYERS["above_battlers"]
-        Game.battle:addChild(bolt)
-        -- At 464.5–465.4 s the shot accelerates upwards past the hammer;
-        -- it is still visible when Gerson starts his reply.
+        battle:addChild(bolt)
         local elapsed = 0
-        Game.battle.timer:during(1.2, function()
+        battle.timer:during(1.20, function()
             elapsed = elapsed + DT
-            local travel = 51 * elapsed + 416 * elapsed * elapsed
+            local travel = 45 * elapsed + 439 * elapsed * elapsed
             bolt:setPosition(sx + travel, sy - 0.145 * travel)
         end, function() bolt:remove() end)
-        cutscene:wait(0.85)
-        cutscene:battlerText(gerson, modRequire("scripts.data.gerson_dialogue").ending_gerson)
+        cutscene:wait(0.53)
+        susie:setAnimation("battle/idle")
+        cutscene:wait(0.22)
+        cutscene:battlerText(gerson, dialogue.ending_gerson)
 
-        -- Удар серпом и белая вспышка
+        -- The armor flashes where the axe connects, with both fighters still on their marks.
         susie:setAnimation("battle/attack")
-        local slash = Sprite("bullets/gerson/crescent", sx + 30, sy)
-        slash:setOrigin(0.5, 0.5)
-        slash:setScale(2)
-        slash:setColor(0.8, 0.75, 1)
-        slash.layer = BATTLE_LAYERS["above_battlers"]
-        Game.battle:addChild(slash)
-        Assets.playSound("scytheburst", 1)
-        Game.battle.timer:tween(0.3, slash, {rotation = -math.pi * 0.8, alpha = 0})
+        Assets.playSound("heavyswing", 0.8)
+        cutscene:wait(2 / 30)
+        gerson:setAnimation("finale_hit")
+        local mark = Sprite("effects/gerson/final_hit", -2, 17)
+        gerson.sprite:addChild(mark)
+        mark:play(4 / 30, false, function() mark:fadeOutAndRemove(0.14) end)
+        Assets.playSound("scytheburst", 0.85)
         local white = Rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
-        white:setColor(1, 1, 1, 0)
+        white.alpha = 0
         white.layer = BATTLE_LAYERS["top"]
-        Game.battle:addChild(white)
-        cutscene:wait(0.4)
-        Game.battle.timer:tween(1.6, white, {alpha = 1})
-        Game.battle.music:fade(0, 1.5)
-        cutscene:wait(2.4)
+        battle:addChild(white)
+        battle.timer:tween(1.9, white, {alpha = 1}, "in-quad")
+        battle.music:fade(0, 1.85)
+        cutscene:wait(3.95)
     end)
     cutscene:after(function()
         local hitless = Mod.run and Mod.run.mode == "hitless"
@@ -159,9 +171,6 @@ end
 
 -- После победы / пощады / выхода из практики возвращаемся в титульное меню
 function GersonEncounter:onReturnToWorld(events)
-    if Mod.run and Mod.run.mode == "hitless" then
-        Mod.last_result = "HITLESS: CLEAR! NO HITS"
-    end
     Mod.return_to_menu = true
 end
 
