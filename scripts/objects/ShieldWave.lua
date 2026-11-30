@@ -219,10 +219,10 @@ function ShieldWave:fire(event)
         for i = 2, #event.hits do
             table.insert(rest, {(event.hits[i][1] - event.hits[i - 1][1]) / diff, dirAngle(event.hits[i][2])})
         end
-        self:spawnBullet("gerson/cyanshell", angle, event.flight_left, event.start, rest, event.options)
+        self:spawnBullet("gerson/cyanshell", angle, event.flight_left, event.start, rest, event.options, event.entry_speed)
     elseif event.kind == "shellB" then
         self:spawnBullet("gerson/greenshell", angle, nil, 0,
-            {flight = event.flight_left, start = event.start, back = event.back, apex = event.apex})
+            {flight = event.flight_left, start = event.start, back = event.back, apex = event.apex, entry_speed = event.entry_speed})
     else
         self:spawnBullet("gerson/greenshell", angle, event.speed, event.sweep)
     end
@@ -295,6 +295,7 @@ function ShieldWave:onStart()
             local hit = event.kind == "arrow" and 50 or 45
             travel = event.flight and (event.flight / diff) or ((full - hit) / (speed * 30))
             -- Если стрелка должна вылететь раньше начала атаки, она стартует ближе
+            event.entry_speed = (full - hit) / travel
             local spawn_at = arrive - travel
             if spawn_at < 0 then
                 event.start = hit + (full - hit) * (arrive / travel)
