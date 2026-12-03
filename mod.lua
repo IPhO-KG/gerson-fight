@@ -1,4 +1,4 @@
--- Gerson Simulation: неофициальный фанатский бой для движка Kristal.
+-- Gerson Fight: неофициальный фанатский бой для движка Kristal.
 -- DELTARUNE и его персонажи принадлежат Toby Fox.
 
 local keyboard_alternatives = {

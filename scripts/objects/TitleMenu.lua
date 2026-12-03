@@ -15,7 +15,7 @@ local MAIN = {
 }
 
 local CREDITS = {
-    "GERSON SIMULATION",
+    "GERSON FIGHT",
     "",
     "Unofficial free DELTARUNE fan game.",
     "DELTARUNE, its characters, sprites",
@@ -126,7 +126,7 @@ function TitleMenu:draw()
 
     love.graphics.setFont(self.font)
     Draw.setColor(1, 1, 1, 1)
-    local title = "GERSON SIMULATION"
+    local title = "GERSON FIGHT"
     local tw = self.font:getWidth(title) * 1.5
     love.graphics.print(title, (SCREEN_WIDTH - tw) / 2, 40, 0, 1.5, 1.5)
 

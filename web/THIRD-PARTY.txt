@@ -1,4 +1,4 @@
-Gerson Simulation is an unofficial, free DELTARUNE fan project by Emir.
+Gerson Fight is an unofficial, free DELTARUNE fan project by Emir.
 DELTARUNE and its characters and sprites belong to Toby Fox.
 The sprites used for Gerson were sourced from The Spriters Resource.
 Gerson dialogue uses the voice recording supplied by the project author.

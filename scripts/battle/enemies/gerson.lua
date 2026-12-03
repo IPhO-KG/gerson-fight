@@ -168,6 +168,11 @@ end
 
 function Gerson:update()
     super.update(self)
+    -- Track the face even when dialogue begins during the tall dodge pose.
+    if self.bubble and self.bubble.parent == Game.battle then
+        local x, y = self:getRelativePos(1, 26, Game.battle)
+        self.bubble:setPosition(x, y)
+    end
     self.dance_time = self.dance_time + DT
     local sprite = self.sprite
     if sprite.anim == "dodge" then

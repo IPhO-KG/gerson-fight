@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the GitHub Pages version of Gerson Simulation from the Kristal mod."""
+"""Build the GitHub Pages version of Gerson Fight from the Kristal mod."""
 
 from argparse import ArgumentParser
 from json import loads
@@ -38,7 +38,7 @@ def add_paths(archive, folder, paths):
 def build(output, checkout):
     output.mkdir(parents=True, exist_ok=True)
     mod_info = loads((ROOT / "mod.json").read_text(encoding="utf-8"))
-    release_zip = output / f"Gerson-Simulation-{mod_info['version']}.zip"
+    release_zip = output / f"Gerson-Fight-{mod_info['version']}.zip"
     with ZipFile(release_zip, "w", ZIP_DEFLATED) as archive:
         add_paths(archive, ROOT, MOD_PATHS)
 
