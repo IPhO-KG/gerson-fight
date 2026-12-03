@@ -77,6 +77,13 @@ function GersonEncounter:onTurnStart()
     Game.battle.timer:after(1 / 30, function() self:startFinale(gerson) end)
 end
 
+-- Susie's idle art extends beyond the actor bounds. Put the tail just past her face.
+local function susieSpeechPosition(susie)
+    local sprite = susie.sprite
+    local x, y = sprite:getRelativePos(sprite.width, sprite.height / 2, Game.battle)
+    return {right = true, x = x + 38, y = y}
+end
+
 -- Перед каждым ходом - реплики оригинала (Герсон рассказывает историю, иногда отвечает Сьюзи)
 function GersonEncounter:getDialogueCutscene()
     if Mod.run then return end
@@ -88,7 +95,7 @@ function GersonEncounter:getDialogueCutscene()
         local susie = Game.battle.party[1]
         for _, line in ipairs(lines) do
             if line[1] == "S" then
-                cutscene:battlerText(susie, line[2], {right = true})
+                cutscene:battlerText(susie, line[2], susieSpeechPosition(susie))
             else
                 cutscene:battlerText(gerson, line[2])
             end
@@ -107,8 +114,7 @@ function GersonEncounter:startFinale(gerson)
         susie:setAnimation("battle/idle")
         gerson:setAnimation("idle")
         local dialogue = modRequire("scripts.data.gerson_dialogue")
-        local bounds_x, bounds_y = susie.sprite:getRelativePos(susie.sprite.width, susie.sprite.height / 2, battle)
-        local bubble = {right = true, x = bounds_x + 38, y = bounds_y}
+        local bubble = susieSpeechPosition(susie)
         local ox, oy = susie.actor:getOffset("battle/idle")
 
         cutscene:wait(0.30)

@@ -1,6 +1,6 @@
 -- Two sizes of spinning hammers fan out over the diamond before the overhead throw.
 local HammerFountain, super = Class(Wave)
-local GRAVITY = 0.86
+local GRAVITY = 0.52
 -- Landing points relative to the idle position. Gerson throws even in mid-air.
 local HOPS = {
     {t = 0.65, time = 0.58, x = -76, y = 0, height = 34},
@@ -23,11 +23,11 @@ function HammerFountain:releaseVolley(gerson, beat, count, scale)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
     local apex = 27 + 15 * math.sin(beat * 0.72) + MathUtils.random(-7, 7)
-    local drift = 36 * math.sin(beat * 0.87) + MathUtils.random(-18, 18)
+    local drift = 26 * math.sin(beat * 0.87) + MathUtils.random(-30, 30)
     local spread = count == 2 and 110 or 220
     Assets.playSound("heavyswing", 0.24)
     for i = 1, count do
-        local lane = (i - 1) / (count - 1) - 0.5
+        local lane = count == 1 and 0 or ((i - 1) + MathUtils.random(-0.18, 0.18)) / (count - 1) - 0.5
         local release = (i - 1) / 38
         self.timer:after(release, function()
             -- Sample the hand on each release, including during a jump.
@@ -62,7 +62,7 @@ function HammerFountain:onStart()
     self.timer:after(0.30, function() gerson:setAnimation("spin") end)
     self.timer:after(0.65, function() gerson:setAnimation("jump") end)
     local later = (gerson.turn or 0) > 8
-    local count = MathUtils.clamp(math.floor((later and 5 or 4) * (gerson.difficulty or 1)), 3, 6)
+    local count = later and 3 or 2
     self.timer:after(1.23, function() gerson:setAnimation("juggle") end)
     for _, hop in ipairs(HOPS) do
         self.timer:after(hop.t, function() self:hop(gerson, hop) end)
@@ -71,10 +71,12 @@ function HammerFountain:onStart()
     while at < 9.72 do
         local current = beat
         local large = at >= 7.9
+        local volley_count = large and count - 1 or count
         self.timer:after(at, function()
-            self:releaseVolley(gerson, current, large and count - 1 or count, large and 2.25 or 1.5)
+            self:releaseVolley(gerson, current, volley_count, large and 2.25 or 1.5)
         end)
-        at = at + (large and 0.40 or 0.34) + MathUtils.random(-0.04, 0.04)
+        at = at + (large and 0.56 or 0.48) + MathUtils.random(-0.03, 0.03)
+        if beat % 4 == 3 then at = at + 0.22 end
         beat = beat + 1
     end
     for _, t in ipairs({6.95, 8.50, 10.12}) do
@@ -92,7 +94,7 @@ function HammerFountain:onStart()
         gerson:setAnimation("spin")
         self.timer:tween(0.35, gerson, {x = self.gerson_home[1], y = self.gerson_home[2]}, "out-quad")
     end)
-    self.timer:after(13, function() self:setFinished() end)
+    self.timer:after(13.65, function() self:setFinished() end)
 end
 
 function HammerFountain:onEnd()
