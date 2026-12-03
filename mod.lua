@@ -63,10 +63,10 @@ function Mod:init()
         if action.action == "SPELL" and item and item.id == "ok_heal" and gerson then
             GersonStars.add(9)
             -- 1080p 420.68 и 223.5 с: на OKHeal Герсон поднимает молот и смеётся (смех совпал с файлом)
-            gerson:setAnimation("hammer_up")
+            gerson:setAnimation("laugh")
             Assets.playSound("gerson_laugh")
             battle.timer:after(1.0, function()
-                if gerson.sprite.anim == "hammer_up" then gerson:setAnimation("idle") end
+                if gerson.sprite.anim == "laugh" then gerson:setAnimation("idle") end
             end)
         end
         -- Wiki: Герсон забирает ЛЮБОЙ предмет, который пытается использовать Сьюзи

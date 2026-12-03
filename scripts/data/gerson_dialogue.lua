@@ -35,8 +35,7 @@ return {
             {"G", "The vast garden is\ncharred in an inferno\nof jealousy."},
         },
         { -- 263.5-269.2
-            {"S", "..."},
-            {"S", "...What happens next?"},
+            {"G", "...What happens next?"}, -- 263.7-264.1: хвост пузыря к Герсону, отдельного "..." нет
             {"G", "Geheheh! Who knows?"},
             {"G", "There was only one more\nchapter... After that,"},
             {"G", "It all stopped."},
@@ -75,6 +74,8 @@ return {
         {"G", "A white pen,\nknown as hope."},
         {"G", "Miss! I believe...\nthis is what you hold."},
         {"S", "Me? Nah, Kris\nhas the pen."},
+        {"S", "My weapon's like a\nhairbrush or something."}, -- 428.4-429.6
+        {"G", "Geh-hahahahaha!\nIs that so?\nIs that SO???"},      -- 430.0-431.2
         {"S", "Yep.\nNow shut up\nand give me\nthat axe!"},
     },
     -- после последней атаки (455.7-465.8)

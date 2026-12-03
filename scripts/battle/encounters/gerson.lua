@@ -81,7 +81,8 @@ end
 local function susieSpeechPosition(susie)
     local sprite = susie.sprite
     local x, y = sprite:getRelativePos(sprite.width, sprite.height / 2, Game.battle)
-    return {right = true, x = x + 38, y = y}
+    -- оригинал (1080p 154.4 с): кончик хвоста на ~20 px правее, чем было, и на 5 px выше
+    return {right = true, x = x + 58, y = y - 5}
 end
 
 -- Перед каждым ходом - реплики оригинала (Герсон рассказывает историю, иногда отвечает Сьюзи)

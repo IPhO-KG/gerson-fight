@@ -23,8 +23,10 @@ function HammerFountain:releaseVolley(gerson, beat, count, scale)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
     local apex = 27 + 15 * math.sin(beat * 0.72) + MathUtils.random(-7, 7)
-    local drift = 26 * math.sin(beat * 0.87) + MathUtils.random(-30, 30)
-    local spread = count == 2 and 110 or 220
+    -- Оригинал (видео 10.53.33 и 16.38.57): молотки рассыпаются от правого края ромба до
+    -- Сьюзи, большая часть пролетает мимо рамки; раньше все целились в саму рамку.
+    local drift = -25 + 26 * math.sin(beat * 0.87) + MathUtils.random(-30, 30)
+    local spread = count == 2 and 180 or 280
     Assets.playSound("heavyswing", 0.24)
     for i = 1, count do
         local lane = count == 1 and 0 or ((i - 1) + MathUtils.random(-0.18, 0.18)) / (count - 1) - 0.5
@@ -73,7 +75,8 @@ function HammerFountain:onStart()
         local large = at >= 7.9
         local volley_count = large and count - 1 or count
         self.timer:after(at, function()
-            self:releaseVolley(gerson, current, volley_count, large and 2.25 or 1.5)
+            -- в записи мелкие молотки ~18 px (масштаб ~1), крупные ~26 px
+            self:releaseVolley(gerson, current, volley_count, large and 1.5 or 1.0)
         end)
         at = at + (large and 0.56 or 0.48) + MathUtils.random(-0.03, 0.03)
         if beat % 4 == 3 then at = at + 0.22 end
