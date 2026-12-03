@@ -79,10 +79,9 @@ end
 
 -- Susie's idle art extends beyond the actor bounds. Put the tail just past her face.
 local function susieSpeechPosition(susie)
-    local sprite = susie.sprite
-    local x, y = sprite:getRelativePos(sprite.width, sprite.height / 2, Game.battle)
-    -- оригинал (1080p 154.4 с): кончик хвоста на ~20 px правее, чем было, и на 5 px выше
-    return {right = true, x = x + 58, y = y - 5}
+    -- Привязка к месту Сьюзи (susie.x/y), а не к краю кадра: так хвост всегда справа от
+    -- её лица. Оригинал 1080p 154.4 с: кончик хвоста ~ на 50 px правее её x, на уровне плеч.
+    return {right = true, x = susie.x + 46, y = susie.y - 50}
 end
 
 -- Перед каждым ходом - реплики оригинала (Герсон рассказывает историю, иногда отвечает Сьюзи)
