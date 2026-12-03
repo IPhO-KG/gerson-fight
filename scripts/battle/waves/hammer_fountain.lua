@@ -22,22 +22,24 @@ end
 function HammerFountain:releaseVolley(gerson, beat, count, scale)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
-    local apex = 27 + 15 * math.sin(beat * 0.72) + MathUtils.random(-7, 7)
-    -- Оригинал (видео 10.53.33 и 16.38.57): молотки рассыпаются от правого края ромба до
-    -- Сьюзи, большая часть пролетает мимо рамки; раньше все целились в саму рамку.
-    local drift = -25 + 26 * math.sin(beat * 0.87) + MathUtils.random(-30, 30)
-    local spread = count == 2 and 180 or 280
+    -- Замер по оригиналу (видео 16.38.57, линия центра ромба y=188, шаг 0.1 с): молотки
+    -- пересекают её тесными кучками по 2-3 в пределах 10-20 px ([106,111,116], [141,145,152],
+    -- [264,268,275] ...), а кучки от броска к броску падают в очень разных местах, x 80-420,
+    -- то есть часто мимо ромба (135-345). Поэтому связка - одна кучка, а место скачет.
+    local apex = 27 + 10 * math.sin(beat * 0.72)
+    local drift = 12 + 165 * math.sin(beat * 2.1)
+    local spread = 20
     Assets.playSound("heavyswing", 0.24)
     for i = 1, count do
-        local lane = count == 1 and 0 or ((i - 1) + MathUtils.random(-0.18, 0.18)) / (count - 1) - 0.5
+        local lane = count == 1 and 0 or (i - 1) / (count - 1) - 0.5
         local release = (i - 1) / 38
         self.timer:after(release, function()
             -- Sample the hand on each release, including during a jump.
             local x, y = gerson.sprite:getRelativePos(22, 12, Game.battle)
-            local peak = math.min(y - 18, apex + 22 * lane + MathUtils.random(-8, 8))
+            local peak = math.min(y - 18, apex + 6 * lane)
             local vy = -math.sqrt(2 * GRAVITY * (y - peak))
             local flight = (-vy + math.sqrt(vy * vy + 2 * GRAVITY * (cy + 12 - y))) / GRAVITY
-            local vx = (cx + drift + spread * lane + MathUtils.random(-10, 10) - x) / flight
+            local vx = (cx + drift + spread * lane + MathUtils.random(-4, 4) - x) / flight
             self:spawnBullet("gerson/minihammer", x, y, vx, vy, GRAVITY, scale)
         end)
     end
