@@ -1,6 +1,6 @@
 # Gerson Fight
 
-**[Играть в Gerson Fight](https://ipho-kg.github.io/gerson-fight/)**
+**[Играть в Gerson Fight](https://gerson-fight.anarem1004.chatgpt.site/)**
 
 Бой Сьюзи с Герсоном в стиле секретного боя из DELTARUNE Chapter 4.
 Мод для движка [Kristal](https://github.com/KristalTeam/Kristal).

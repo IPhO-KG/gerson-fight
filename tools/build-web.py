@@ -68,6 +68,11 @@ def build(output, checkout):
         factory = b"if(options){ac=new AudioContext(options)}else{ac=new AudioContext}"
         if code.count(factory) != 1:
             raise ValueError("The love.js OpenAL output factory changed")
+        # The HTML launcher owns the tab title, including after Kristal starts.
+        set_title = b"setWindowTitle=function(title){document.title=title}"
+        if code.count(set_title) != 1:
+            raise ValueError("The love.js window title hook changed")
+        code = code.replace(set_title, b"setWindowTitle=function(){}")
         loader.write_bytes(code.replace(factory, b"if(Module.createGameAudioContext){ac=Module.createGameAudioContext(options)}else " + factory))
         for name in RUNTIME_FILES:
             copy2(runtime / name, output / name)
