@@ -1,5 +1,7 @@
 # Gerson Fight
 
+**[Играть в Gerson Fight](https://ipho-kg.github.io/gerson-fight/)**
+
 Бой Сьюзи с Герсоном в стиле секретного боя из DELTARUNE Chapter 4.
 Мод для движка [Kristal](https://github.com/KristalTeam/Kristal).
 
@@ -7,8 +9,6 @@
 > DELTARUNE, его персонажи и спрайты принадлежат Toby Fox. Проект бесплатный и некоммерческий.
 
 ## Версия для браузера
-
-[Играть в браузере](https://ipho-kg.github.io/gerson-fight/)
 
 Нажмите **Start fight**. Клавиша **F** переключает полноэкранный режим. Для игры нужны клавиатура и браузер с WebGL. Если браузер не запускает графику, скачайте версию для Kristal.
 
