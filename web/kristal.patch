@@ -451,3 +451,16 @@ index ab98f93..167c1ab 100644
  
  ---@class Logging
  local Logging = {}
+--- a/src/engine/music.lua
++++ b/src/engine/music.lua
+@@ -95,7 +95,9 @@
+             end
+             self.current = name
+             self.pitch = pitch or 1
+-            self.source = love.audio.newSource(path, "stream")
++            -- Let Web Audio loop the battle theme while the background tab stops updating.
++            local static_theme = path:match("/gerson%.ogg$")
++            self.source = love.audio.newSource(path, static_theme and "static" or "stream")
+             self.source:setVolume(self:getVolume())
+             self.source:setPitch(self:getPitch())
+             self.source:setLooping(self.looping)
