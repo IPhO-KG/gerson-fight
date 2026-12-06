@@ -20,7 +20,7 @@ ENGINE_PATHS = (
 )
 MOD_PATHS = ("mod.lua", "mod.json", "LICENSE", "README.md", "assets", "scripts")
 PAGE_FILES = (
-    "index.html", "style.css", "player.js", "THIRD-PARTY.txt",
+    "index.html", "robots.txt", "sitemap.xml", "style.css", "player.js", "THIRD-PARTY.txt",
     "Kristal-LICENSE.txt", "love.js-LICENSE.txt", "LOVE-LICENSE.txt",
 )
 RUNTIME_FILES = ("game.data", "game.js", "love.js", "love.wasm")
