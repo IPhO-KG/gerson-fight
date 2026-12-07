@@ -66,7 +66,7 @@ function CloneRows:onStart()
     for _, b in ipairs(BANDS) do
         local gap = b[1] - previous
         -- Preserve sweeps and clusters; allow recovery before each new group.
-        white = white + (gap > 0.30 and math.max(1.55, gap) or gap * 1.55) / pace
+        white = white + (gap > 0.30 and math.max(1.40, gap) or gap * 1.40) / pace
         previous = b[1]
         local x0, x1 = b[2], b[3]
         if mirror then x0, x1 = 2 * center - x1, 2 * center - x0 end
