@@ -285,7 +285,13 @@ function ShieldWave:onStart()
         if self.time >= 0 then self.time = self.time + intro end
     end
 
+    -- Rotate a whole phrase together so chained blocks keep their rhythm.
+    local rotation = self.fixed_directions and 0 or 2 * love.math.random(0, 3)
     for _, event in ipairs(self.events) do
+        event.dir = (event.dir + rotation) % 8
+        for _, hit in ipairs(event.hits or {}) do
+            hit[2] = (hit[2] + rotation) % 8
+        end
         local speed = (event.speed or 0) * diff
         event.speed = speed
         local travel
