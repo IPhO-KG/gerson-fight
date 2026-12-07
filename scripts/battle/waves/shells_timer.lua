@@ -28,7 +28,7 @@ function ShellsTimer:sweep(side, warn_time)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
     local y = cy + side * arena.height / 4
-    self:warnStrike(cx, y, math.pi, arena.height / 2, warn_time, arena.width / 2 + 76, 0)
+    self:warnStrike(cx, y, math.pi, arena.height / 2, warn_time, arena.width / 2 + 76, arena.width / 2)
 end
 
 function ShellsTimer:afterSlam()
