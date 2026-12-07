@@ -59,18 +59,15 @@ function Mod:init()
     Utils.hook(Battle, "processAction", function(original, battle, action)
         local item = action.data
         local gerson = battle.enemies[1]
+        if not gerson or gerson.id ~= "gerson" then return original(battle, action) end
         -- OKHeal: +9 звёзд впечатления (Wiki)
-        if action.action == "SPELL" and item and item.id == "ok_heal" and gerson then
+        if action.action == "SPELL" and item and item.id == "ok_heal" then
             GersonStars.add(9)
             -- 1080p 420.68 и 223.5 с: на OKHeal Герсон поднимает молот и смеётся (смех совпал с файлом)
-            gerson:setAnimation("laugh")
-            Assets.playSound("gerson_laugh")
-            battle.timer:after(1.0, function()
-                if gerson.sprite.anim == "laugh" then gerson:setAnimation("idle") end
-            end)
+            gerson:playLaugh()
         end
         -- Wiki: Герсон забирает ЛЮБОЙ предмет, который пытается использовать Сьюзи
-        if action.action == "ITEM" and item and isClass(item) and gerson then
+        if action.action == "ITEM" and item and isClass(item) then
             local susie = battle.party[1]
             local hx, hy = gerson.x, gerson.y
             battle:battleText("* Gerson snatched the " .. item:getName() .. "!")
