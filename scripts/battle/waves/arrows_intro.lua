@@ -6,6 +6,7 @@ local ArrowsIntro, super = Class(ShieldWave)
 
 function ArrowsIntro:init()
     super.init(self)
+    self.fixed_directions = true
     self.lead = -0.45 -- рамка в Kristal появляется на 0.45 с раньше старта волны
     self.time = 7
     local U, L, D, R = 6, 4, 2, 0

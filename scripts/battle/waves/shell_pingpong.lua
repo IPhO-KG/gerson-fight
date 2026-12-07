@@ -138,7 +138,7 @@ function ShellPingPong:onStart()
     end)
     self.timer:after(T(1.4), function() GersonFX.hideGerson(self, gerson) end)
 
-    local shell = self:spawnBullet("gerson/pingshell", BATS[1][2] + ox, START_Y + oy)
+    local shell = self:spawnBullet("gerson/pingshell", BATS[1][2] + ox, START_Y + oy + MathUtils.random(-10, 10))
     shell.visible = false
     local function strike(i)
         local bat, next_bat = BATS[i], BATS[i + 1]
