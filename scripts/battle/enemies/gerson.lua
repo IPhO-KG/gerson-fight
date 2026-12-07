@@ -166,6 +166,24 @@ function Gerson:onDodge()
     -- Звёзды над поднятой рукой рисует GersonStars (FIGHT даёт +4 звезды впечатления)
 end
 
+-- The recording has a quiet lead-in and tail around the actual laugh.
+local LAUGH_START, LAUGH_END = 0.20, 2.11
+
+function Gerson:playLaugh()
+    if self.laugh_sound then return end
+    local sound = Assets.playSound("gerson_laugh")
+    if sound then
+        sound:seek(LAUGH_START)
+        self.laugh_sound = sound
+        self:setAnimation("laugh")
+    end
+end
+
+function Gerson:onRemove(parent)
+    if self.laugh_sound then self.laugh_sound:stop() end
+    super.onRemove(self, parent)
+end
+
 function Gerson:update()
     super.update(self)
     -- Track the face even when dialogue begins during the tall dodge pose.
@@ -175,6 +193,12 @@ function Gerson:update()
     end
     self.dance_time = self.dance_time + DT
     local sprite = self.sprite
+    local sound = self.laugh_sound
+    if sound and (sprite.anim ~= "laugh" or not sound:isPlaying() or sound:tell() >= LAUGH_END) then
+        sound:stop()
+        self.laugh_sound = nil
+        if sprite.anim == "laugh" then self:setAnimation("idle") end
+    end
     if sprite.anim == "dodge" then
         self.evade_time = self.evade_time + DT
         local t = self.evade_time

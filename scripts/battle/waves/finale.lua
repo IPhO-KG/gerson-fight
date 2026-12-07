@@ -99,7 +99,6 @@ function Finale:ring()
             gerson.alpha = 1
         end)
         self.timer:after(58 / 30, function() gerson:setAnimation("idle") end)
-        self.timer:after(62 / 30, function() gerson:setAnimation("hammer_up") end)
     end
     -- Kristal shrinks and rotates the arena when the wave ends.
     self.timer:after(124 / 30, function() self:setFinished() end)

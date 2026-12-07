@@ -22,7 +22,7 @@ function actor:init()
         ["finale_hit"] = {"finale_hit", 1, false},
         ["hurt"]      = {"hurt", 1, true},
         ["spin"]      = {"spin", 1 / 20, true},       -- вихрь-телепорт
-        ["hammer_up"] = {"hammer_up", 1 / 12, true},  -- держит молот над головой (таймер)
+        ["hammer_up"] = {"hammer_up", 1, false, frames = {4}},  -- держит молот над головой (таймер)
         -- смех: 1080p 188.9-190.3 и 420.5-420.7 - молот стоймя, голова запрокинута (кадры 1-3)
         ["laugh"]     = {"hammer_up", 1 / 10, true, frames = {1, 2, 3}},
         ["bat"]       = {"bat", 1 / 20, false},       -- отбивает панцирь
