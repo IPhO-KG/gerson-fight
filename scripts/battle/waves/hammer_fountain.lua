@@ -24,7 +24,7 @@ function HammerFountain:releaseVolley(gerson, beat, count, scale)
     local cx, cy = arena:getCenter()
     -- Sweep a fan through the diamond, leaving a dodge lane between trajectories.
     local apex = 27 + 12 * math.sin(beat * 0.72)
-    local drift = 45 * math.sin(beat * 0.87)
+    local drift = 45 * math.sin(beat * 0.87 + self.sweep_phase)
     local spread = (count - 1) * 60
     Assets.playSound("heavyswing", 0.24)
     for i = 1, count do
@@ -62,8 +62,7 @@ function HammerFountain:onStart()
     gerson:setAnimation("hammer_up")
     self.timer:after(0.30, function() gerson:setAnimation("spin") end)
     self.timer:after(0.65, function() gerson:setAnimation("jump") end)
-    local later = (gerson.turn or 0) > 8
-    local count = later and 4 or 3
+    self.sweep_phase = MathUtils.random(-0.55, 0.55)
     self.timer:after(1.23, function() gerson:setAnimation("juggle") end)
     for _, hop in ipairs(HOPS) do
         self.timer:after(hop.t, function() self:hop(gerson, hop) end)
@@ -72,7 +71,7 @@ function HammerFountain:onStart()
     while at < 9.72 do
         local current = beat
         local large = at >= 7.9
-        local volley_count = large and count - 1 or count
+        local volley_count = large and 2 or 3
         self.timer:after(at, function()
             self:releaseVolley(gerson, current, volley_count, large and 2.0 or 1.4)
         end)
