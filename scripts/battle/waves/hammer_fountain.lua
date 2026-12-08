@@ -1,6 +1,17 @@
 -- Two sizes of spinning hammers fan out over the diamond before the overhead throw.
 local HammerFountain, super = Class(Wave)
-local GRAVITY = 0.52
+local GRAVITY = 0.48
+
+-- Coordinates are fractions of the diamond's radius. Each row marks where
+-- the hammers cross on the way down, starting with the main throw.
+local FANS = {
+    {height = 0, lanes = {-0.92, -0.32, 0.30}},
+    {height = -0.28, lanes = {-0.46, 0.34}},
+    {height = -0.92, lanes = {0, 0.59, -0.59}},
+    {height = 0, lanes = {0.92, 0.32, -0.30}},
+    {height = 0.26, lanes = {0.48, -0.36}},
+    {height = 0.92, lanes = {0, -0.62, 0.62}},
+}
 -- Landing points relative to the idle position. Gerson throws even in mid-air.
 local HOPS = {
     {t = 0.65, time = 0.58, x = -76, y = 0, height = 34},
@@ -19,25 +30,26 @@ function HammerFountain:init()
     self:setArenaPosition(238, 188)
 end
 
-function HammerFountain:releaseVolley(gerson, beat, count, scale)
+function HammerFountain:releaseVolley(gerson, beat, large)
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
-    -- Sweep a fan through the diamond, leaving a dodge lane between trajectories.
+    local radius = arena.width / math.sqrt(2)
+    local fan = FANS[beat % #FANS + 1]
+    local target_y = cy + radius * fan.height
     local apex = 27 + 12 * math.sin(beat * 0.72)
-    local drift = 45 * math.sin(beat * 0.87 + self.sweep_phase)
-    local spread = (count - 1) * 60
+    local count = large and 2 or #fan.lanes
     Assets.playSound("heavyswing", 0.24)
     for i = 1, count do
-        local lane = count == 1 and 0 or (i - 1) / (count - 1) - 0.5
-        local release = (i - 1) / 15
-        self.timer:after(release, function()
+        local lane = fan.lanes[i] * self.mirror
+        local target_x = cx + radius * lane + MathUtils.random(-3, 3)
+        self.timer:after((i - 1) / 12, function()
             -- Sample the hand on each release, including during a jump.
             local x, y = gerson.sprite:getRelativePos(22, 12, Game.battle)
-            local peak = math.min(y - 18, apex + 18 * lane)
+            local peak = math.min(y - 18, apex + 10 * lane)
             local vy = -math.sqrt(2 * GRAVITY * (y - peak))
-            local flight = (-vy + math.sqrt(vy * vy + 2 * GRAVITY * (cy + 12 - y))) / GRAVITY
-            local vx = (cx + drift + spread * lane + MathUtils.random(-4, 4) - x) / flight
-            self:spawnBullet("gerson/minihammer", x, y, vx, vy, GRAVITY, scale)
+            local flight = (-vy + math.sqrt(vy * vy + 2 * GRAVITY * (target_y - y))) / GRAVITY
+            local vx = (target_x - x) / flight
+            self:spawnBullet("gerson/minihammer", x, y, vx, vy, GRAVITY, large and 2.0 or 1.4)
         end)
     end
 end
@@ -62,7 +74,7 @@ function HammerFountain:onStart()
     gerson:setAnimation("hammer_up")
     self.timer:after(0.30, function() gerson:setAnimation("spin") end)
     self.timer:after(0.65, function() gerson:setAnimation("jump") end)
-    self.sweep_phase = MathUtils.random(-0.55, 0.55)
+    self.mirror = love.math.random(2) == 1 and 1 or -1
     self.timer:after(1.23, function() gerson:setAnimation("juggle") end)
     for _, hop in ipairs(HOPS) do
         self.timer:after(hop.t, function() self:hop(gerson, hop) end)
@@ -71,11 +83,10 @@ function HammerFountain:onStart()
     while at < 9.72 do
         local current = beat
         local large = at >= 7.9
-        local volley_count = large and 2 or 3
         self.timer:after(at, function()
-            self:releaseVolley(gerson, current, volley_count, large and 2.0 or 1.4)
+            self:releaseVolley(gerson, current, large)
         end)
-        at = at + (large and 0.56 or 0.48) + MathUtils.random(-0.03, 0.03)
+        at = at + (large and 0.58 or 0.50) + MathUtils.random(-0.03, 0.03)
         if beat % 4 == 3 then at = at + 0.22 end
         beat = beat + 1
     end
