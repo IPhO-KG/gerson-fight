@@ -22,16 +22,17 @@ local COLUMNS = {
 function ShellsTimer:afterSlam()
     local arena = Game.battle.arena
     local cx, cy = arena:getCenter()
-    for _, column in ipairs(COLUMNS) do
+    local extra_pause = 0.04
+    for i, column in ipairs(COLUMNS) do
         local at, left, right = unpack(column)
-        self.timer:after(at - self.timer_time, function()
-            self:column(left, right, 0.25)
+        self.timer:after(at - self.timer_time + (i - 1) * extra_pause, function()
+            self:column(left, right, 0.28)
         end)
     end
 
     -- The two overhead decoys precede the sweep across the lower half.
     local reach = arena.width * 0.31
-    local feint = 8.13 - self.timer_time
+    local feint = 8.13 - self.timer_time + (#COLUMNS - 1) * extra_pause
     self.timer:after(feint, function()
         for _, side in ipairs({-1, 1}) do
             local double = GersonFX.Double("bullets/gerson/clone_fall",
