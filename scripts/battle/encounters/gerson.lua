@@ -22,9 +22,11 @@ function GersonEncounter:onBattleInit()
     local susie, gerson = battle.party[1], battle.enemies[1]
     local sx, sy = susie.x, susie.y
     local room = Sprite("backgrounds/gerson/opening")
-    battle.background:addChild(room)
+    room.layer = BATTLE_LAYERS["background"] + 0.1
+    battle:addChild(room)
     battle:startCutscene(function(scene)
         gerson:setAnimation("hammer_up")
+        susie:setAnimation("battle/idle")
         susie:setPosition(sx + 88, sy + 38)
         scene:wait(0.20)
         local elapsed = 0

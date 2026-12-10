@@ -2,7 +2,7 @@ name: Build Gerson Fight
 on:
   workflow_dispatch:
   push:
-    branches: [release-opening-1-15-15]
+    branches: [release-opening-scene-1-15-15]
     paths-ignore: ['docs/**']
 permissions:
   contents: write
