@@ -18,7 +18,7 @@ Press **Start fight**. **F** toggles fullscreen. You need a keyboard and a brows
 
 1. Download [Kristal Nightly](https://kristal.cc/wiki/downloading#nightly-releases). The build was tested on Kristal v0.11.0-dev (`6a976a96060e`). To run the `.love` version you need [LÖVE](https://love2d.org/).
 2. Start Kristal and open the projects folder from the main menu.
-3. Download [Gerson-Fight-v1.15.17.zip](docs/Gerson-Fight-v1.15.17.zip) and put the archive into the projects folder. When installing from source, put the folder with `mod.json` there instead.
+3. Download [Gerson-Fight-v1.15.18.zip](docs/Gerson-Fight-v1.15.18.zip) and put the archive into the projects folder. When installing from source, put the folder with `mod.json` there instead.
 4. Refresh the project list or restart Kristal, then choose **Gerson Fight**.
 
 **Controls.** WASD or the arrow keys move the soul and turn the axe shield. **Z** confirms, **X** cancels. To reflect a returning Rude Buster, press **Z** or **Enter (Return)** when the prompt appears next to Susie.
